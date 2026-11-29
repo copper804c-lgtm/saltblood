@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>原価・発注（複数店対応）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: #f4f6f8; color: #222; font-size: 15px; }
+  header { background: #7a3b12; color: #fff; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 18px; }
+  header .storeBox { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  header select { font-size: 15px; padding: 5px; border-radius: 6px; border: none; }
+  nav { display: flex; background: #fff; border-bottom: 2px solid #ddd; overflow-x: auto; position: sticky; top: 49px; z-index: 9; }
+  nav button { flex: 1; min-width: 86px; padding: 11px 4px; border: none; background: none; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav button.active { border-bottom-color: #7a3b12; color: #7a3b12; font-weight: bold; }
+  main { padding: 12px; max-width: 980px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 16px; margin-bottom: 8px; }
+  h3 { font-size: 15px; margin: 10px 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { border-bottom: 1px solid #eee; padding: 6px 5px; text-align: left; vertical-align: middle; }
+  th { background: #faf3ec; font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  input, select, textarea { font-size: 15px; padding: 6px 7px; border: 1px solid #ccc; border-radius: 6px; }
+  input[type=number] { text-align: right; }
+  .btn { background: #7a3b12; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .btn.sub { background: #eee; color: #333; }
+  .btn.danger { background: #b3261e; }
+  .btn.small { padding: 4px 9px; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grow { flex: 1; }
+  .muted { color: #777; font-size: 13px; }
+  .rate { font-weight: bold; padding: 2px 8px; border-radius: 10px; color: #fff; background: #4caf50; }
+  .rate.mid { background: #ef9a1a; }
+  .rate.high { background: #d32f2f; }
+  .menuItem { padding: 10px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 8px; cursor: pointer; background: #fff; }
+  .menuItem.active { border-color: #7a3b12; background: #fdf6ef; }
+  .chip { display: inline-block; background: #f0e6dc; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-right: 4px; }
+  .total { font-size: 17px; font-weight: bold; }
+  .hidden { display: none; }
+  .formGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .formGrid label { display: block; font-size: 12.5px; color: #555; margin-bottom: 2px; }
+  .formGrid input, .formGrid select { width: 100%; }
+  @media print {
+    body * { visibility: hidden; }
+    #printSheet, #printSheet * { visibility: visible; }
+    #printSheet { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+  }
+  #printSheet { display: none; background: #fff; padding: 20px; font-size: 13px; }
+  #printSheet table th, #printSheet table td { border: 1px solid #999; padding: 5px 7px; }
+  #printSheet h2 { font-size: 20px; text-align: center; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍳 原価・発注</h1>
+  <div class="storeBox">
+    <span>店舗</span>
+    <select id="storeSelect" onchange="switchStore(this.value)"></select>
+  </div>
+</header>
+<nav id="tabNav">
+  <button data-tab="cost" class="active" onclick="showTab('cost')">原価計算</button>
+  <button data-tab="order" onclick="showTab('order')">発注</button>
+  <button data-tab="items" onclick="showTab('items')">商材マスタ</button>
+  <button data-tab="suppliers" onclick="showTab('suppliers')">取引先</button>
+  <button data-tab="hq" onclick="showTab('hq')">本部</button>
+  <button data-tab="settings" onclick="showTab('settings')">設定</button>
+</nav>
+<main>
+  <section id="tab-cost"></section>
+  <section id="tab-order" class="hidden"></section>
+  <section id="tab-items" class="hidden"></section>
+  <section id="tab-suppliers" class="hidden"></section>
+  <section id="tab-hq" class="hidden"></section>
+  <section id="tab-settings" class="hidden"></section>
+</main>
+<div id="printSheet"></div>
+
+<script>
+"use strict";
+const LS_KEY = "genkaAppV1";
+let db = null;
+let ui = { tab: "cost", menuId: null, orderSupplierId: null, itemQuery: "", itemCat: "" };
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+function load() {
+  try { const raw = localStorage.getItem(LS_KEY); if (raw) { db = JSON.parse(raw); return; } } catch (e) {}
+  db = seedData(); save();
+}
+function yen(n) { return Math.round(n).toLocaleString("ja-JP"); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function store() { return db.stores.find(s => s.id === db.currentStoreId) || db.stores[0]; }
+function supplierName(id) { const s = db.suppliers.find(x => x.id === id); return s ? s.name : "（未設定）"; }
+function itemById(id) { return db.items.find(x => x.id === id); }
+
+function seedData() {
+  const supA = uid(), supB = uid();
+  const it = (name, sup, price, unit, cat, storage) => ({ id: uid(), name, supplierId: sup, price, unit, cat, storage, status: "継続" });
+  const items = [
+    it("甘海老50尾", supA, 380, "尾", "魚介類", "冷凍"),
+    it("蟹風味シューマイ10個入り", supA, 210, "個", "半加工品", "冷凍"),
+    it("カレーパウダー100ｇ", supA, 450, "缶", "調味料", "常温"),
+    it("黒豚にくまん（20個）", supA, 940, "個", "半加工品", "冷凍"),
+    it("SSK-B1マヨネーズ", supB, 435, "本", "調味料", "常温"),
+    it("お好み焼き粉（1枚分）", supB, 370, "枚", "半加工品", "常温"),
+    it("かつお削りぶし（500ｇ）", supB, 1500, "袋", "乾物", "常温"),
+    it("甘口ソース2100ｇ", supB, 650, "本", "調味料", "常温"),
+    it("卵MS", supB, 16, "個", "卵・乳製品", "冷蔵"),
+    it("いもっこ500ｇ", supB, 865, "ｐ", "野菜", "冷蔵"),
+    it("おいしいふりかけ 200ｇ", supB, 380, "袋", "乾物", "常温"),
+    it("たくわん1本漬け", supB, 200, "本", "漬物", "冷蔵"),
+    it("可児米", supB, 360, "kg", "米", "常温"),
+    it("即席みそ汁赤だし（100食）", supB, 3000, "箱", "乾物", "常温"),
+    it("味わい金平", supB, 865, "袋", "惣菜", "冷蔵"),
+    it("桜印ハチミツ 500ｇ", supB, 635, "本", "調味料", "常温"),
+    it("キッチンハイター5ｋｇ", supB, 1230, "本", "その他食外商材", "常温")
+  ];
+  const byName = n => items.find(i => i.name === n).id;
+  const line = (name, conv, convUnit, qty) => ({ itemId: byName(name), conv, convUnit, qty });
+  const menus = [
+    { id: uid(), name: "お好み焼き", price: 580, lines: [
+      line("SSK-B1マヨネーズ", 1000, "ｇ", 20),
+      line("お好み焼き粉（1枚分）", 1, "枚", 1),
+      line("かつお削りぶし（500ｇ）", 500, "ｇ", 2),
+      line("甘口ソース2100ｇ", 2100, "ｇ", 20),
+      line("卵MS", 1, "個", 1)
+    ]},
+    { id: uid(), name: "３８弁当（B）", price: 380, lines: [
+      line("いもっこ500ｇ", 500, "ｇ", 10),
+      line("おいしいふりかけ 200ｇ", 200, "ｇ", 5),
+      line("たくわん1本漬け", 50, "切れ", 2),
+      line("可児米", 1000, "ｇ", 40),
+      line("即席みそ汁赤だし（100食）", 100, "パック", 1),
+      line("味わい金平", 1000, "ｇ", 10)
+    ]}
+  ];
+  const st1 = uid(), st2 = uid();
+  return {
+    stores: [ { id: st1, name: "本店" }, { id: st2, name: "駅前店" } ],
+    currentStoreId: st1,
+    suppliers: [
+      { id: supA, name: "アミカ", branch: "", phone: "", contact: "", orderDay: "月", deliveryDay: "水", memo: "" },
+      { id: supB, name: "㈱イトウ珈琲商会", branch: "岐阜営業所", phone: "", contact: "", orderDay: "日", deliveryDay: "火", memo: "" }
+    ],
+    items, menus, orders: []
+  };
+}
+
+/* ---------- 共通 ---------- */
+function switchStore(id) { db.currentStoreId = id; save(); renderAll(); }
+function showTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll("#tabNav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  ["cost","order","items","suppliers","hq","settings"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+  });
+  renderAll();
+}
+function renderStoreSelect() {
+  const sel = document.getElementById("storeSelect");
+  sel.innerHTML = db.stores.map(s => `<option value="${s.id}" ${s.id === db.currentStoreId ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+}
+function renderAll() {
+  renderStoreSelect();
+  if (ui.tab === "cost") renderCost();
+  if (ui.tab === "order") renderOrder();
+  if (ui.tab === "items") renderItems();
+  if (ui.tab === "suppliers") renderSuppliers();
+  if (ui.tab === "hq") renderHQ();
+  if (ui.tab === "settings") renderSettings();
+}
+</script>
+<script>
+"use strict";
+/* ---------- 原価計算 ---------- */
+function lineCost(line) {
+  const it = itemById(line.itemId);
+  if (!it || !line.conv) return 0;
+  return (it.price / line.conv) * (line.qty || 0);
+}
+function menuCost(menu) { return menu.lines.reduce((a, l) => a + lineCost(l), 0); }
+function rateClass(r) { return r >= 0.4 ? "high" : r >= 0.32 ? "mid" : ""; }
+
+function renderCost() {
+  const el = document.getElementById("tab-cost");
+  if (!ui.menuId || !db.menus.find(m => m.id === ui.menuId)) ui.menuId = db.menus[0]?.id || null;
+  let html = `<div class="card"><h2>メニュー原価計算（全店共通）</h2>
+    <div class="row"><button class="btn" onclick="addMenu()">＋ メニューを追加</button>
+    <span class="muted">原価率の目安：〜32% 良好／32〜40% 注意／40%〜 要見直し</span></div></div>`;
+  html += db.menus.map(m => {
+    const c = menuCost(m), r = m.price ? c / m.price : 0;
+    return `<div class="menuItem ${m.id === ui.menuId ? "active" : ""}" onclick="selectMenu('${m.id}')">
+      <b>${esc(m.name)}</b>　売価 ${yen(m.price)}円　原価 ${yen(c)}円　
+      <span class="rate ${rateClass(r)}">原価率 ${(r * 100).toFixed(1)}%</span></div>`;
+  }).join("");
+  const m = db.menus.find(x => x.id === ui.menuId);
+  if (m) {
+    const c = menuCost(m), r = m.price ? c / m.price : 0;
+    html += `<div class="card"><h3>レシピ編集</h3>
+      <div class="formGrid">
+        <div><label>メニュー名</label><input value="${esc(m.name)}" onchange="updMenu('${m.id}','name',this.value)"></div>
+        <div><label>売価（円）</label><input type="number" value="${m.price}" min="0" onchange="updMenu('${m.id}','price',Number(this.value))"></div>
+      </div>
+      <table><tr><th>材料</th><th class="num">単価</th><th class="num">変換値</th><th>変換単位</th><th class="num">量目</th><th class="num">原価</th><th></th></tr>`;
+    m.lines.forEach((l, i) => {
+      const it = itemById(l.itemId);
+      html += `<tr>
+        <td><select onchange="updLine('${m.id}',${i},'itemId',this.value)">${db.items.map(x => `<option value="${x.id}" ${x.id === l.itemId ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></td>
+        <td class="num">${it ? yen(it.price) + "円/" + esc(it.unit) : "-"}</td>
+        <td class="num"><input type="number" style="width:76px" value="${l.conv}" min="0" step="any" onchange="updLine('${m.id}',${i},'conv',Number(this.value))"></td>
+        <td><input style="width:60px" value="${esc(l.convUnit)}" onchange="updLine('${m.id}',${i},'convUnit',this.value)"></td>
+        <td class="num"><input type="number" style="width:70px" value="${l.qty}" min="0" step="any" onchange="updLine('${m.id}',${i},'qty',Number(this.value))"></td>
+        <td class="num">${yen(lineCost(l))}円</td>
+        <td><button class="btn sub small" onclick="delLine('${m.id}',${i})">削除</button></td></tr>`;
+    });
+    html += `</table>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sub" onclick="addLine('${m.id}')">＋ 材料を追加</button>
+        <span class="grow"></span>
+        <span>トータル原価 <span class="total">${yen(c)}円</span></span>
+        <span class="rate ${rateClass(r)}">原価率 ${(r * 100).toFixed(1)}%</span>
+        <button class="btn danger small" onclick="delMenu('${m.id}')">このメニューを削除</button>
+      </div>
+      <p class="muted" style="margin-top:6px">変換値＝買う単位の中に使う単位がいくつ入るか（例：1本=1000ｇなら変換値1000・変換単位ｇ）。原価は自動計算されます。</p>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+function selectMenu(id) { ui.menuId = id; renderCost(); }
+function addMenu() { const m = { id: uid(), name: "新しいメニュー", price: 0, lines: [] }; db.menus.push(m); ui.menuId = m.id; save(); renderCost(); }
+function delMenu(id) { if (!confirm("このメニューを削除しますか？")) return; db.menus = db.menus.filter(m => m.id !== id); ui.menuId = db.menus[0]?.id || null; save(); renderCost(); }
+function updMenu(id, key, val) { const m = db.menus.find(x => x.id === id); if (m) { m[key] = val; save(); renderCost(); } }
+function addLine(mid) { const m = db.menus.find(x => x.id === mid); if (!m || !db.items.length) return; const it = db.items[0]; m.lines.push({ itemId: it.id, conv: 1, convUnit: it.unit, qty: 0 }); save(); renderCost(); }
+function delLine(mid, i) { const m = db.menus.find(x => x.id === mid); if (m) { m.lines.splice(i, 1); save(); renderCost(); } }
+function updLine(mid, i, key, val) { const m = db.menus.find(x => x.id === mid); if (!m) return; const l = m.lines[i]; l[key] = val; if (key === "itemId") { const it = itemById(val); if (it) { l.convUnit = it.unit; l.conv = 1; } } save(); renderCost(); }
+
+/* ---------- 商材マスタ ---------- */
+function renderItems() {
+  const el = document.getElementById("tab-items");
+  const cats = [...new Set(db.items.map(i => i.cat))];
+  const list = db.items.filter(i =>
+    (!ui.itemQuery || i.name.includes(ui.itemQuery)) &&
+    (!ui.itemCat || i.cat === ui.itemCat));
+  let html = `<div class="card"><h2>商材マスタ（全店共通）</h2>
+    <div class="row">
+      <input class="grow" placeholder="商品名で検索" value="${esc(ui.itemQuery)}" oninput="ui.itemQuery=this.value;renderItems()">
+      <select onchange="ui.itemCat=this.value;renderItems()"><option value="">全カテゴリー</option>${cats.map(c => `<option ${c === ui.itemCat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <button class="btn" onclick="addItem()">＋ 商材を追加</button>
+    </div></div>`;
+  html += `<div class="card"><table><tr><th>商品名</th><th>業者</th><th class="num">単価</th><th>単位</th><th>カテゴリー</th><th>保管</th><th>状態</th><th></th></tr>`;
+  html += list.map(i => `<tr>
+    <td><input style="width:170px" value="${esc(i.name)}" onchange="updItem('${i.id}','name',this.value)"></td>
+    <td><select onchange="updItem('${i.id}','supplierId',this.value)">${db.suppliers.map(s => `<option value="${s.id}" ${s.id === i.supplierId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></td>
+    <td class="num"><input type="number" style="width:84px" value="${i.price}" min="0" onchange="updItem('${i.id}','price',Number(this.value))"></td>
+    <td><input style="width:52px" value="${esc(i.unit)}" onchange="updItem('${i.id}','unit',this.value)"></td>
+    <td><input style="width:96px" value="${esc(i.cat)}" onchange="updItem('${i.id}','cat',this.value)"></td>
+    <td><select onchange="updItem('${i.id}','storage',this.value)">${["冷凍","冷蔵","常温"].map(v => `<option ${v === i.storage ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+    <td><select onchange="updItem('${i.id}','status',this.value)">${["継続","中止"].map(v => `<option ${v === i.status ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+    <td><button class="btn sub small" onclick="delItem('${i.id}')">削除</button></td></tr>`).join("");
+  html += `</table><p class="muted">${list.length}件表示（全${db.items.length}件）。単価を変えると原価計算にすぐ反映されます。</p></div>`;
+  el.innerHTML = html;
+}
+function addItem() { db.items.unshift({ id: uid(), name: "新しい商材", supplierId: db.suppliers[0]?.id || "", price: 0, unit: "個", cat: "", storage: "常温", status: "継続" }); save(); renderItems(); }
+function updItem(id, key, val) { const i = itemById(id); if (i) { i[key] = val; save(); if (key === "price" || key === "name") renderItems(); } }
+function delItem(id) { if (!confirm("この商材を削除しますか？（レシピに使われている場合は原価が0になります）")) return; db.items = db.items.filter(i => i.id !== id); save(); renderItems(); }
+
+/* ---------- 取引先 ---------- */
+function renderSuppliers() {
+  const el = document.getElementById("tab-suppliers");
+  const days = ["日","月","火","水","木","金","土"];
+  let html = `<div class="card"><h2>取引先（全店共通）</h2><button class="btn" onclick="addSupplier()">＋ 取引先を追加</button></div>`;
+  html += db.suppliers.map(s => `<div class="card">
+    <div class="formGrid">
+      <div><label>業者名</label><input value="${esc(s.name)}" onchange="updSupplier('${s.id}','name',this.value)"></div>
+      <div><label>支店・営業所</label><input value="${esc(s.branch)}" onchange="updSupplier('${s.id}','branch',this.value)"></div>
+      <div><label>電話番号</label><input value="${esc(s.phone)}" onchange="updSupplier('${s.id}','phone',this.value)"></div>
+      <div><label>担当者</label><input value="${esc(s.contact)}" onchange="updSupplier('${s.id}','contact',this.value)"></div>
+      <div><label>発注日（曜日）</label><select onchange="updSupplier('${s.id}','orderDay',this.value)">${days.map(d => `<option ${d === s.orderDay ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+      <div><label>納品日（曜日）</label><select onchange="updSupplier('${s.id}','deliveryDay',this.value)">${days.map(d => `<option ${d === s.deliveryDay ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+      <div><label>メモ</label><input value="${esc(s.memo)}" onchange="updSupplier('${s.id}','memo',this.value)"></div>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="muted">取扱商材：${db.items.filter(i => i.supplierId === s.id).length}件</span><span class="grow"></span>
+    <button class="btn danger small" onclick="delSupplier('${s.id}')">削除</button></div></div>`).join("");
+  el.innerHTML = html;
+}
+function addSupplier() { db.suppliers.push({ id: uid(), name: "新しい取引先", branch: "", phone: "", contact: "", orderDay: "月", deliveryDay: "水", memo: "" }); save(); renderSuppliers(); }
+function updSupplier(id, key, val) { const s = db.suppliers.find(x => x.id === id); if (s) { s[key] = val; save(); } }
+function delSupplier(id) { if (!confirm("この取引先を削除しますか？")) return; db.suppliers = db.suppliers.filter(s => s.id !== id); save(); renderSuppliers(); }
+</script>
+<script>
+"use strict";
+/* ---------- 発注（店舗ごと） ---------- */
+function todayStr() { const d = new Date(); return d.toISOString().slice(0, 10); }
+function nextWeekday(dayKanji) {
+  const map = { "日": 0, "月": 1, "火": 2, "水": 3, "木": 4, "金": 5, "土": 6 };
+  const target = map[dayKanji] ?? 1;
+  const d = new Date();
+  do { d.setDate(d.getDate() + 1); } while (d.getDay() !== target);
+  return d.toISOString().slice(0, 10);
+}
+function orderTotal(o) { return o.lines.reduce((a, l) => a + l.price * l.qty, 0); }
+
+function renderOrder() {
+  const el = document.getElementById("tab-order");
+  const st = store();
+  if (!ui.orderSupplierId || !db.suppliers.find(s => s.id === ui.orderSupplierId)) ui.orderSupplierId = db.suppliers[0]?.id || null;
+  const sup = db.suppliers.find(s => s.id === ui.orderSupplierId);
+  const supItems = sup ? db.items.filter(i => i.supplierId === sup.id && i.status === "継続") : [];
+  let html = `<div class="card"><h2>発注（${esc(st.name)}）</h2>
+    <div class="row">
+      <span>業者</span>
+      <select onchange="ui.orderSupplierId=this.value;renderOrder()">${db.suppliers.map(s => `<option value="${s.id}" ${s.id === ui.orderSupplierId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+      <span>発注日</span><input type="date" id="ordDate" value="${todayStr()}">
+      <span>納品日</span><input type="date" id="ordDelivery" value="${sup ? nextWeekday(sup.deliveryDay) : todayStr()}">
+      <span>担当</span><input id="ordStaff" style="width:110px" placeholder="名前">
+    </div>
+    <p class="muted" style="margin-top:4px">${sup ? `発注日は${sup.orderDay}曜・納品日は${sup.deliveryDay}曜の業者です。納品日は次の${sup.deliveryDay}曜日を初期表示しています。` : ""}数量を入れて「発注を記録」を押してください。</p></div>`;
+  if (sup) {
+    html += `<div class="card"><table><tr><th>商品名</th><th class="num">単価</th><th>単位</th><th class="num">数量</th><th class="num">金額</th></tr>`;
+    html += supItems.map(i => `<tr>
+      <td>${esc(i.name)}</td><td class="num">${yen(i.price)}円</td><td>${esc(i.unit)}</td>
+      <td class="num"><input type="number" style="width:76px" min="0" step="any" value="0" data-oid="${i.id}" oninput="calcOrderForm()"></td>
+      <td class="num" id="amt-${i.id}">0円</td></tr>`).join("");
+    html += `</table>
+      <div class="row" style="margin-top:10px"><span>合計 <span class="total" id="ordTotal">0円</span></span><span class="grow"></span>
+      <button class="btn" onclick="submitOrder()">この内容で発注を記録</button></div></div>`;
+  }
+  const hist = db.orders.filter(o => o.storeId === st.id).slice().reverse();
+  html += `<div class="card"><h3>${esc(st.name)}の発注履歴</h3>`;
+  if (!hist.length) html += `<p class="muted">まだ発注記録がありません。</p>`;
+  html += hist.map(o => `<div class="row" style="border-bottom:1px solid #eee;padding:6px 0">
+      <span>${esc(o.date)}</span><b>${esc(supplierName(o.supplierId))}</b>
+      <span>${o.lines.length}品目</span><span class="total">${yen(orderTotal(o))}円</span>
+      <span class="muted">納品 ${esc(o.deliveryDate || "-")}／担当 ${esc(o.staff || "-")}</span><span class="grow"></span>
+      <button class="btn sub small" onclick="printOrder('${o.id}')">発注書</button>
+      <button class="btn sub small" onclick="delOrder('${o.id}')">削除</button></div>`).join("");
+  html += `</div>`;
+  el.innerHTML = html;
+}
+function calcOrderForm() {
+  let total = 0;
+  document.querySelectorAll("[data-oid]").forEach(inp => {
+    const it = itemById(inp.dataset.oid); const q = Number(inp.value) || 0;
+    const amt = it ? it.price * q : 0; total += amt;
+    const cell = document.getElementById("amt-" + inp.dataset.oid); if (cell) cell.textContent = yen(amt) + "円";
+  });
+  const t = document.getElementById("ordTotal"); if (t) t.textContent = yen(total) + "円";
+}
+function submitOrder() {
+  const lines = [];
+  document.querySelectorAll("[data-oid]").forEach(inp => {
+    const q = Number(inp.value) || 0; if (q <= 0) return;
+    const it = itemById(inp.dataset.oid); if (!it) return;
+    lines.push({ itemId: it.id, name: it.name, price: it.price, unit: it.unit, qty: q });
+  });
+  if (!lines.length) { alert("数量が入っている商品がありません。"); return; }
+  const o = {
+    id: uid(), storeId: db.currentStoreId, supplierId: ui.orderSupplierId,
+    date: document.getElementById("ordDate").value || todayStr(),
+    deliveryDate: document.getElementById("ordDelivery").value || "",
+    staff: document.getElementById("ordStaff").value || "",
+    lines
+  };
+  db.orders.push(o); save(); renderOrder();
+  alert("発注を記録しました。履歴の「発注書」ボタンから印刷できます。");
+}
+function delOrder(id) { if (!confirm("この発注記録を削除しますか？")) return; db.orders = db.orders.filter(o => o.id !== id); save(); renderOrder(); }
+function printOrder(id) {
+  const o = db.orders.find(x => x.id === id); if (!o) return;
+  const st = db.stores.find(s => s.id === o.storeId);
+  const sup = db.suppliers.find(s => s.id === o.supplierId);
+  const rows = o.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td style="text-align:right">${yen(l.price)}円</td><td>${esc(l.unit)}</td><td style="text-align:right">${l.qty}</td><td style="text-align:right">${yen(l.price * l.qty)}円</td></tr>`).join("");
+  document.getElementById("printSheet").innerHTML = `
+    <h2>発 注 書</h2>
+    <p>宛先：${esc(sup ? sup.name : "")}${sup && sup.branch ? " " + esc(sup.branch) : ""}　御中</p>
+    <p>発注日：${esc(o.date)}　納品希望日：${esc(o.deliveryDate || "-")}　担当：${esc(o.staff || "-")}</p>
+    <p>発注元：${esc(st ? st.name : "")}</p>
+    <table><tr><th>No</th><th>商品名</th><th>単価</th><th>単位</th><th>数量</th><th>金額</th></tr>${rows}
+    <tr><td colspan="5" style="text-align:right"><b>合計</b></td><td style="text-align:right"><b>${yen(orderTotal(o))}円</b></td></tr></table>
+    <p style="margin-top:10px">よろしくお願いいたします。</p>`;
+  window.print();
+}
+
+/* ---------- 本部 ---------- */
+function renderHQ() {
+  const el = document.getElementById("tab-hq");
+  const ym = todayStr().slice(0, 7);
+  let html = `<div class="card"><h2>本部ダッシュボード</h2>
+    <p class="muted">商材・取引先・メニュー原価は全店共通マスタです。発注は店舗ごとに記録され、ここで全店分を集計します。</p>
+    <h3>今月（${ym}）の店舗別発注</h3>
+    <table><tr><th>店舗</th><th class="num">発注回数</th><th class="num">発注金額</th></tr>`;
+  let gCount = 0, gTotal = 0;
+  html += db.stores.map(s => {
+    const os = db.orders.filter(o => o.storeId === s.id && o.date.startsWith(ym));
+    const t = os.reduce((a, o) => a + orderTotal(o), 0);
+    gCount += os.length; gTotal += t;
+    return `<tr><td>${esc(s.name)}</td><td class="num">${os.length}回</td><td class="num">${yen(t)}円</td></tr>`;
+  }).join("");
+  html += `<tr><td><b>全店合計</b></td><td class="num"><b>${gCount}回</b></td><td class="num"><b>${yen(gTotal)}円</b></td></tr></table></div>`;
+  html += `<div class="card"><h3>メニュー原価率（全店共通）</h3>
+    <table><tr><th>メニュー</th><th class="num">売価</th><th class="num">原価</th><th class="num">原価率</th></tr>`;
+  html += db.menus.map(m => { const c = menuCost(m), r = m.price ? c / m.price : 0;
+    return `<tr><td>${esc(m.name)}</td><td class="num">${yen(m.price)}円</td><td class="num">${yen(c)}円</td><td class="num"><span class="rate ${rateClass(r)}">${(r * 100).toFixed(1)}%</span></td></tr>`; }).join("");
+  html += `</table></div>`;
+  html += `<div class="card"><h3>店舗の管理</h3>
+    <div class="row"><input id="newStoreName" placeholder="新しい店舗名"><button class="btn" onclick="addStore()">＋ 店舗を追加</button></div>`;
+  html += db.stores.map(s => `<div class="row" style="margin-top:8px">
+      <input value="${esc(s.name)}" onchange="renameStore('${s.id}',this.value)"><span class="muted">発注記録 ${db.orders.filter(o => o.storeId === s.id).length}件</span><span class="grow"></span>
+      <button class="btn danger small" onclick="delStore('${s.id}')">削除</button></div>`).join("");
+  html += `</div>`;
+  el.innerHTML = html;
+}
+function addStore() {
+  const inp = document.getElementById("newStoreName");
+  const name = (inp.value || "").trim() || "新しい店舗";
+  db.stores.push({ id: uid(), name }); save(); renderHQ(); renderStoreSelect();
+}
+function renameStore(id, name) { const s = db.stores.find(x => x.id === id); if (s && name.trim()) { s.name = name.trim(); save(); renderStoreSelect(); } }
+function delStore(id) {
+  if (db.stores.length <= 1) { alert("店舗は最低1つ必要です。"); return; }
+  if (!confirm("この店舗を削除しますか？（その店舗の発注記録も消えます）")) return;
+  db.stores = db.stores.filter(s => s.id !== id);
+  db.orders = db.orders.filter(o => o.storeId !== id);
+  if (db.currentStoreId === id) db.currentStoreId = db.stores[0].id;
+  save(); renderAll();
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings() {
+  const el = document.getElementById("tab-settings");
+  el.innerHTML = `<div class="card"><h2>設定・データ管理</h2>
+    <p class="muted">データはこのブラウザの中に保存されます（端末ごと）。別の端末で使うときは、下の書き出し／読み込みで移してください。</p>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" onclick="exportData()">データを書き出す（JSON）</button>
+      <label class="btn sub" style="cursor:pointer">データを読み込む<input type="file" accept=".json" class="hidden" onchange="importData(this)"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" onclick="loadSample()">サンプルデータを入れ直す</button>
+      <button class="btn danger" onclick="clearData()">全データを消去</button>
+    </div></div>
+    <div class="card"><h2>このアプリについて</h2>
+    <p class="muted">元のExcel（原価計算・発注システム）の仕組みを、単一HTMLファイルで再現したものです。変換値の考え方（買う単位→使う単位への換算）も元のままです。複数店対応：マスタは本部共通、発注は店舗別、本部タブで全店集計が見られます。本格的な複数端末の同時利用にはサーバー版（第2段階）が必要です。</p></div>`;
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "genka-data-" + todayStr() + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d.stores || !d.items || !d.menus) throw new Error("bad");
+      db = d; if (!db.stores.find(s => s.id === db.currentStoreId)) db.currentStoreId = db.stores[0].id;
+      save(); ui.menuId = db.menus[0]?.id || null; renderAll(); alert("読み込みました。");
+    } catch (e) { alert("読み込めませんでした。ファイルを確認してください。"); }
+  };
+  r.readAsText(f);
+}
+function loadSample() { if (!confirm("現在のデータをサンプルで上書きしますか？")) return; db = seedData(); save(); ui.menuId = db.menus[0]?.id || null; renderAll(); }
+function clearData() {
+  if (!confirm("全データを消去しますか？元に戻せません。")) return;
+  db = { stores: [{ id: uid(), name: "本店" }], currentStoreId: "", suppliers: [], items: [], menus: [], orders: [] };
+  db.currentStoreId = db.stores[0].id;
+  save(); ui.menuId = null; renderAll();
+}
+
+/* ---------- 起動 ---------- */
+load();
+ui.menuId = db.menus[0]?.id || null;
+renderAll();
+</script>
+</body>
+</html>
+</body>
+</html>
