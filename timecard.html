@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タイムカード端末</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: #10201a; color: #fff; min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px 18px; background: #0a1712; border-bottom: 2px solid #1f4433; }
+  header .shop { font-size: 20px; font-weight: bold; }
+  header .date { font-size: 16px; color: #bcd8c9; }
+  header .clock { margin-left: auto; font-size: 40px; font-weight: bold; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  main { padding: 14px; max-width: 1100px; margin: 0 auto; }
+  .hint { color: #bcd8c9; font-size: 15px; margin-bottom: 10px; }
+  .staffGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .staffBtn { border: 3px solid #2c5a44; background: #173528; color: #fff; border-radius: 14px; padding: 14px 8px; cursor: pointer; text-align: center; }
+  .staffBtn .nm { font-size: 21px; font-weight: bold; display: block; margin-bottom: 6px; }
+  .staffBtn .st { font-size: 13.5px; padding: 3px 10px; border-radius: 999px; display: inline-block; font-weight: bold; }
+  .staffBtn .tm { display: block; margin-top: 7px; font-size: 12.5px; color: #bcd8c9; line-height: 1.5; }
+  .st-none { background: #445; color: #dde; }
+  .st-work { background: #2e9e5b; color: #fff; }
+  .st-break { background: #e8a13a; color: #402a00; }
+  .st-done { background: #567; color: #dde; }
+  .staffBtn.selected { border-color: #ffd34d; background: #1d4530; }
+  .actions { display: none; margin-top: 16px; background: #0a1712; border: 2px solid #ffd34d; border-radius: 14px; padding: 14px; }
+  .actions.show { display: block; }
+  .actions .who { font-size: 19px; font-weight: bold; margin-bottom: 10px; }
+  .btnRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .punchBtn { border: none; border-radius: 12px; padding: 20px 6px; font-size: 22px; font-weight: bold; cursor: pointer; color: #fff; }
+  .punchBtn.in { background: #2e9e5b; }
+  .punchBtn.out { background: #c2452d; }
+  .punchBtn.bo { background: #b97e1e; }
+  .punchBtn.bi { background: #3a6ea5; }
+  .punchBtn:disabled { opacity: .32; cursor: default; }
+  .punchBtn .done { display: block; font-size: 14px; font-weight: normal; margin-top: 3px; }
+  .cancelRow { margin-top: 10px; text-align: right; }
+  .bigMsg { display: none; margin-top: 16px; background: #2e9e5b; border-radius: 14px; padding: 22px; font-size: 24px; font-weight: bold; text-align: center; }
+  .bigMsg.show { display: block; }
+  .panel { background: #fff; color: #222; border-radius: 12px; padding: 14px; margin-top: 16px; }
+  .panel h2 { font-size: 16px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e5e5e5; padding: 6px 5px; text-align: left; }
+  th { background: #f2f7f4; }
+  .btn { background: #2c5a44; color: #fff; border: none; padding: 9px 14px; border-radius: 8px; font-size: 14.5px; cursor: pointer; }
+  .btn.sub { background: #e8ecea; color: #222; }
+  .btn.danger { background: #b3261e; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input, select { font-size: 15px; padding: 7px; border: 1px solid #bbb; border-radius: 7px; }
+  .muted { color: #777; font-size: 13px; line-height: 1.7; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="shop" id="shopName">タイムカード</div>
+    <div class="date" id="dateLabel"></div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+<main>
+  <p class="hint">自分の名前をタップして、出勤・外出・戻り・退勤を押してください。</p>
+  <div class="staffGrid" id="staffGrid"></div>
+
+  <div class="actions" id="actions">
+    <div class="who" id="actionWho"></div>
+    <div class="btnRow">
+      <button class="punchBtn in" id="btnIn" onclick="punch('i')">出勤<span class="done"></span></button>
+      <button class="punchBtn bo" id="btnBo" onclick="punch('bo')">外出<span class="done"></span></button>
+      <button class="punchBtn bi" id="btnBi" onclick="punch('bi')">戻り<span class="done"></span></button>
+      <button class="punchBtn out" id="btnOut" onclick="punch('o')">退勤<span class="done"></span></button>
+    </div>
+    <div class="cancelRow"><button class="btn sub" onclick="clearSelection()">やめる</button></div>
+  </div>
+
+  <div class="bigMsg" id="bigMsg"></div>
+
+  <div class="panel">
+    <h2>今日の記録</h2>
+    <div id="todayTable"></div>
+  </div>
+
+  <div class="panel">
+    <h2>管理メニュー</h2>
+    <div class="row">
+      <button class="btn sub" onclick="toggleEdit()">打刻の修正</button>
+      <button class="btn sub" onclick="exportForShiftApp()">⬇ シフトアプリ用に書き出す</button>
+      <label class="btn sub" style="cursor:pointer">⬆ シフトアプリから読み込む<input type="file" accept=".json" hidden onchange="importFromShiftApp(this)"></label>
+      <button class="btn sub" onclick="toggleStaffAdmin()">スタッフ管理</button>
+    </div>
+    <div id="editArea" class="hidden" style="margin-top:12px">
+      <div class="row">
+        <input type="date" id="editDate">
+        <select id="editStaff"></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span>出勤 <select id="editI"></select></span>
+        <span>外出 <select id="editBo"></select></span>
+        <span>戻り <select id="editBi"></select></span>
+        <span>退勤 <select id="editO"></select></span>
+        <button class="btn" onclick="saveEdit()">保存</button>
+        <button class="btn danger" onclick="clearEdit()">この日の記録を消す</button>
+      </div>
+      <p class="muted">日付と人を選ぶと、その日の打刻が入ります。直して「保存」を押してください。</p>
+    </div>
+    <div id="staffAdmin" class="hidden" style="margin-top:12px">
+      <div class="row">
+        <input id="newStaffName" placeholder="スタッフの名前">
+        <button class="btn" onclick="addStaff()">追加</button>
+      </div>
+      <div id="staffAdminList" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:12px">
+        <span>店舗名</span><input id="shopNameInput" style="width:220px">
+        <button class="btn sub" onclick="saveShopName()">店舗名を保存</button>
+        <button class="btn danger" onclick="wipeAll()">全データ消去</button>
+      </div>
+      <p class="muted">データはこの端末のブラウザの中に保存されます。シフトアプリとの連動は、上の書き出し／読み込み（JSONファイル）で行います。書き出した実績は、シフトアプリの「設定・データ」タブから取り込めます。</p>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const LS_KEY = "mugi_timecard_v1";
+let db = null;
+let selectedId = null;
+
+function uid() { return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+function load() {
+  try { const raw = localStorage.getItem(LS_KEY); if (raw) { db = JSON.parse(raw); return; } } catch (e) {}
+  db = { shopName: "", staff: [], shiftsByDate: {}, punches: {} };
+  save();
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function todayStr(d) { const t = d || new Date(); return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
+function nowMin() { const t = new Date(); return t.getHours() * 60 + t.getMinutes(); }
+function fmtHM(min) { if (min == null) return ""; return Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0"); }
+function staffById(id) { return db.staff.find(s => s.id === id); }
+function punchOf(dateStr, staffId) {
+  const day = db.punches[dateStr] || {};
+  return day[staffId] || { i: null, o: null, bo: null, bi: null };
+}
+function statusOf(p) {
+  if (p.o != null) return ["退勤済", "st-done"];
+  if (p.bo != null && p.bi == null) return ["休憩中", "st-break"];
+  if (p.i != null) return ["勤務中", "st-work"];
+  return ["未出勤", "st-none"];
+}
+
+/* ---------- 時計 ---------- */
+function tick() {
+  const t = new Date();
+  document.getElementById("clock").textContent =
+    String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") + ":" + String(t.getSeconds()).padStart(2, "0");
+  const wd = ["日", "月", "火", "水", "木", "金", "土"][t.getDay()];
+  document.getElementById("dateLabel").textContent = t.getFullYear() + "年" + (t.getMonth() + 1) + "月" + t.getDate() + "日（" + wd + "）";
+}
+setInterval(tick, 1000);
+
+/* ---------- 描画 ---------- */
+function render() {
+  document.getElementById("shopName").textContent = db.shopName ? db.shopName + " タイムカード" : "タイムカード";
+  const d = todayStr();
+  const grid = document.getElementById("staffGrid");
+  if (!db.staff.length) {
+    grid.innerHTML = '<p style="color:#bcd8c9">スタッフがまだ登録されていません。下の「管理メニュー → スタッフ管理」から追加するか、シフトアプリのデータを読み込んでください。</p>';
+  } else {
+    grid.innerHTML = db.staff.map(s => {
+      const p = punchOf(d, s.id);
+      const [label, cls] = statusOf(p);
+      const plan = (db.shiftsByDate[d] || {})[s.name];
+      const planTxt = plan && plan !== "off" ? "予定 " + fmtHM(plan.i) + "〜" + fmtHM(plan.o) : (plan === "off" ? "予定 休み" : "");
+      const tm = [p.i != null ? "出 " + fmtHM(p.i) : "", p.bo != null ? "外 " + fmtHM(p.bo) : "", p.bi != null ? "戻 " + fmtHM(p.bi) : "", p.o != null ? "退 " + fmtHM(p.o) : ""].filter(Boolean).join("　");
+      return `<button class="staffBtn ${selectedId === s.id ? "selected" : ""}" onclick="selectStaff('${s.id}')">
+        <span class="nm">${esc(s.name)}</span>
+        <span class="st ${cls}">${label}</span>
+        ${planTxt ? `<span class="tm">${planTxt}</span>` : ""}
+        ${tm ? `<span class="tm">${tm}</span>` : ""}
+      </button>`;
+    }).join("");
+  }
+  renderActions();
+  renderToday();
+}
+function renderActions() {
+  const box = document.getElementById("actions");
+  const s = selectedId ? staffById(selectedId) : null;
+  if (!s) { box.classList.remove("show"); return; }
+  const p = punchOf(todayStr(), s.id);
+  document.getElementById("actionWho").textContent = s.name + " さん";
+  const set = (id, val, enabled) => {
+    const b = document.getElementById(id);
+    b.querySelector(".done").textContent = val != null ? "記録済 " + fmtHM(val) : "";
+    b.disabled = !enabled;
+  };
+  set("btnIn", p.i, p.i == null);
+  set("btnBo", p.bo, p.i != null && p.o == null && p.bo == null);
+  set("btnBi", p.bi, p.bo != null && p.bi == null);
+  set("btnOut", p.o, p.i != null && p.o == null && !(p.bo != null && p.bi == null));
+  box.classList.add("show");
+}
+function renderToday() {
+  const d = todayStr();
+  const rows = db.staff.map(s => {
+    const p = punchOf(d, s.id);
+    if (p.i == null && p.o == null && p.bo == null && p.bi == null) return "";
+    const [label] = statusOf(p);
+    return `<tr><td><b>${esc(s.name)}</b></td><td>${fmtHM(p.i)}</td><td>${fmtHM(p.bo)}</td><td>${fmtHM(p.bi)}</td><td>${fmtHM(p.o)}</td><td>${label}</td></tr>`;
+  }).filter(Boolean).join("");
+  document.getElementById("todayTable").innerHTML = rows
+    ? `<table><tr><th>名前</th><th>出勤</th><th>外出</th><th>戻り</th><th>退勤</th><th>状態</th></tr>${rows}</table>`
+    : '<p class="muted">今日の打刻はまだありません。</p>';
+}
+
+/* ---------- 打刻 ---------- */
+function selectStaff(id) { selectedId = id; hideMsg(); render(); }
+function clearSelection() { selectedId = null; render(); }
+function punch(kind) {
+  const s = staffById(selectedId); if (!s) return;
+  const d = todayStr();
+  if (!db.punches[d]) db.punches[d] = {};
+  if (!db.punches[d][s.id]) db.punches[d][s.id] = { i: null, o: null, bo: null, bi: null };
+  db.punches[d][s.id][kind] = nowMin();
+  save();
+  const label = { i: "出勤", bo: "外出", bi: "戻り", o: "退勤" }[kind];
+  showMsg(s.name + " さん　" + label + " " + fmtHM(nowMin()) + " で記録しました");
+  selectedId = null;
+  render();
+}
+function showMsg(txt) {
+  const m = document.getElementById("bigMsg");
+  m.textContent = txt; m.classList.add("show");
+  setTimeout(hideMsg, 3500);
+}
+function hideMsg() { document.getElementById("bigMsg").classList.remove("show"); }
+
+/* ---------- 修正 ---------- */
+function timeOptionsHtml(val) {
+  let h = '<option value="">―</option>';
+  for (let m = 4 * 60; m <= 28 * 60; m += 5) h += `<option value="${m}" ${val === m ? "selected" : ""}>${fmtHM(m)}</option>`;
+  return h;
+}
+function toggleEdit() {
+  const a = document.getElementById("editArea");
+  a.classList.toggle("hidden");
+  if (!a.classList.contains("hidden")) {
+    document.getElementById("editDate").value = todayStr();
+    document.getElementById("editStaff").innerHTML = db.staff.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+    fillEdit();
+  }
+}
+function fillEdit() {
+  const d = document.getElementById("editDate").value;
+  const sid = document.getElementById("editStaff").value;
+  if (!d || !sid) return;
+  const p = punchOf(d, sid);
+  document.getElementById("editI").innerHTML = timeOptionsHtml(p.i);
+  document.getElementById("editBo").innerHTML = timeOptionsHtml(p.bo);
+  document.getElementById("editBi").innerHTML = timeOptionsHtml(p.bi);
+  document.getElementById("editO").innerHTML = timeOptionsHtml(p.o);
+}
+function readSel(id) { const v = document.getElementById(id).value; return v === "" ? null : Number(v); }
+function saveEdit() {
+  const d = document.getElementById("editDate").value;
+  const sid = document.getElementById("editStaff").value;
+  if (!d || !sid) return;
+  const cell = { i: readSel("editI"), bo: readSel("editBo"), bi: readSel("editBi"), o: readSel("editO") };
+  if ((cell.i == null) !== (cell.o == null)) { alert("出勤と退勤は両方入れてください（消す場合は「この日の記録を消す」）。"); return; }
+  if (cell.i != null && cell.o <= cell.i) { alert("退勤は出勤より後にしてください。"); return; }
+  if ((cell.bo == null) !== (cell.bi == null)) { alert("外出と戻りは両方入れてください。"); return; }
+  if (!db.punches[d]) db.punches[d] = {};
+  db.punches[d][sid] = cell;
+  save(); render();
+  alert("保存しました。");
+}
+function clearEdit() {
+  const d = document.getElementById("editDate").value;
+  const sid = document.getElementById("editStaff").value;
+  if (!d || !sid) return;
+  if (!confirm("この日の記録を消しますか？")) return;
+  if (db.punches[d]) delete db.punches[d][sid];
+  save(); fillEdit(); render();
+}
+
+/* ---------- スタッフ管理 ---------- */
+function toggleStaffAdmin() {
+  const a = document.getElementById("staffAdmin");
+  a.classList.toggle("hidden");
+  document.getElementById("shopNameInput").value = db.shopName || "";
+  renderStaffAdmin();
+}
+function renderStaffAdmin() {
+  document.getElementById("staffAdminList").innerHTML = db.staff.map(s =>
+    `<div class="row" style="margin-bottom:6px"><b style="color:#222">${esc(s.name)}</b><button class="btn danger" onclick="delStaff('${s.id}')">削除</button></div>`).join("");
+}
+function addStaff() {
+  const inp = document.getElementById("newStaffName");
+  const name = inp.value.trim();
+  if (!name) return;
+  if (db.staff.some(s => s.name === name)) { alert("同じ名前のスタッフがいます。"); return; }
+  const st = { id: uid(), name };
+  db.staff.push(st);
+  if (!db.names) db.names = {};
+  db.names[st.id] = name;
+  inp.value = "";
+  save(); renderStaffAdmin(); render();
+}
+function delStaff(id) {
+  const s = staffById(id); if (!s) return;
+  if (!confirm(s.name + " さんを削除しますか？（過去の打刻記録は残りますが、表示されなくなります）")) return;
+  db.staff = db.staff.filter(x => x.id !== id);
+  if (selectedId === id) selectedId = null;
+  save(); renderStaffAdmin(); render();
+}
+function saveShopName() { db.shopName = document.getElementById("shopNameInput").value.trim(); save(); render(); }
+function wipeAll() {
+  if (!confirm("全データを消しますか？元に戻せません。")) return;
+  db = { shopName: "", staff: [], shiftsByDate: {}, punches: {} };
+  selectedId = null;
+  save(); render();
+}
+
+/* ---------- シフトアプリ連動 ---------- */
+function exportForShiftApp() {
+  const actuals = {};
+  for (const [dateStr, dayObj] of Object.entries(db.punches)) {
+    const [y, m, d] = dateStr.split("-");
+    const mk = y + "-" + m;
+    for (const [sid, cell] of Object.entries(dayObj)) {
+      const s = staffById(sid);
+      const name = s ? s.name : (db.names || {})[sid];
+      if (!name) continue;
+      if (cell.i == null && cell.o == null && cell.bo == null && cell.bi == null) continue;
+      if (!actuals[mk]) actuals[mk] = {};
+      if (!actuals[mk][name]) actuals[mk][name] = {};
+      actuals[mk][name][String(Number(d))] = { i: cell.i, o: cell.o, bo: cell.bo, bi: cell.bi };
+    }
+  }
+  const data = { app: "mugi-timecard", version: 1, shopName: db.shopName, exportedAt: new Date().toISOString(), actuals };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "タイムカード実績_" + todayStr() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function importFromShiftApp(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const s = JSON.parse(r.result);
+      if (!s || !Array.isArray(s.staff)) throw new Error("シフトアプリのデータ形式ではありません");
+      if (!confirm("シフトアプリのスタッフと予定を取り込みますか？（同名のスタッフはそのまま、打刻記録は消えません）")) return;
+      if (s.settings && s.settings.shopName) db.shopName = s.settings.shopName;
+      const idByOld = {};
+      if (!db.names) db.names = {};
+      for (const st of s.staff) {
+        let mine = db.staff.find(x => x.name === st.name);
+        if (!mine) { mine = { id: uid(), name: st.name }; db.staff.push(mine); }
+        db.names[mine.id] = st.name;
+        idByOld[st.id] = mine.id;
+      }
+      db.shiftsByDate = {};
+      for (const [mk, book] of Object.entries(s.shifts || {})) {
+        for (const [oldId, days] of Object.entries(book)) {
+          const st = s.staff.find(x => x.id === oldId);
+          if (!st) continue;
+          for (const [day, cell] of Object.entries(days)) {
+            const ds = mk + "-" + String(day).padStart(2, "0");
+            if (!db.shiftsByDate[ds]) db.shiftsByDate[ds] = {};
+            db.shiftsByDate[ds][st.name] = cell;
+          }
+        }
+      }
+      save(); render();
+      alert("取り込みました。スタッフ " + db.staff.length + " 名、今日の予定も表示されます。");
+    } catch (e) { alert("読み込めませんでした：" + e.message); }
+  };
+  r.readAsText(f);
+  input.value = "";
+}
+
+/* ---------- 起動 ---------- */
+document.getElementById("editDate").addEventListener("change", fillEdit);
+document.getElementById("editStaff").addEventListener("change", fillEdit);
+load();
+tick();
+render();
+</script>
+</body>
+</html>
