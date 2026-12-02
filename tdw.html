@@ -1414,9 +1414,26 @@ function drawTrackOverlays() {
       if (!t) return;
       const lat = appData.track[i][0], lon = appData.track[i][1];
       const label = `🕒 ${t}<br>📍 ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`;
-      const dot = L.circleMarker([lat, lon], { radius: 5, color: '#ffffff', weight: 1.5, fillColor: '#e8710a', fillOpacity: 0.95 });
+      const dot = L.marker([lat, lon], {
+        draggable: true,
+        icon: L.divIcon({ className: 'tdot-wrap', html: '<div class="tdot"></div>', iconSize: [14, 14], iconAnchor: [7, 7] })
+      });
       dot.bindTooltip(label, { direction: 'top' });
       dot.bindPopup(trackDotPopupHtml(i));
+      dot.on('click', () => { lastDotClickAt = Date.now(); });
+      dot.on('dragstart', () => { snapshotTrack(); });
+      dot.on('dragend', () => {
+        const ll = dot.getLatLng();
+        appData.track[i] = [
+          Math.round(ll.lat * 10000000) / 10000000,
+          Math.round(ll.lng * 10000000) / 10000000
+        ];
+        recalcDistanceFromTrack();
+        saveDataToStorage();
+        drawTrackOverlays();
+        updateHeaderDisplay();
+        showToast('軌跡点を移動しました');
+      });
       layer.addLayer(dot);
       dotCount++;
     };
@@ -1478,6 +1495,7 @@ function updateTrackUndoButton() {
 // 軌跡を書き換えたあとの共通処理（距離の再計算・保存・再描画）
 function afterTrackEdit(msg) {
   trackRangeStart = null;
+  clearRepair();
   recalcDistanceFromTrack();
   saveDataToStorage();
   drawTrackOverlays();
@@ -1507,6 +1525,16 @@ function trackDotPopupHtml(i) {
     html += `<button ${base} style="margin-top:6px; background:#c0392b; color:#fff; width:100%;" onclick="deleteTrackRange(${i})">✂️ 始点〜この点までを削除（${hi - lo + 1}点）</button>`;
     html += `<button ${base} style="margin-top:6px; background:#555f6b; color:#fff; width:100%;" onclick="cancelTrackRange()">区間削除をやめる</button>`;
   }
+  // ライン修復（起点→中継点→終点でつなぎ直す）
+  if (repairStart === null && trackRangeStart === null) {
+    html += `<button ${base} style="margin-top:6px; background:#1a9e4b; color:#fff; width:100%;" onclick="setRepairStart(${i})">🔗 ライン修復の起点にする</button>`;
+  } else if (repairStart === i) {
+    html += `<div style="margin-top:6px; font-size:0.82rem; color:#1a7a3a;">🔗 ライン修復の起点です。地図をタップして中継点を置き、終点のドットで「つなぐ」を押してください。</div>`;
+    html += `<button ${base} style="margin-top:6px; background:#555f6b; color:#fff; width:100%;" onclick="cancelRepair()">ライン修復をやめる</button>`;
+  } else if (repairStart !== null) {
+    html += `<button ${base} style="margin-top:6px; background:#1a9e4b; color:#fff; width:100%;" onclick="commitRepair(${i})">🔗 この点を終点にしてつなぐ（中継点 ${repairPts.length} 点）</button>`;
+    html += `<button ${base} style="margin-top:6px; background:#555f6b; color:#fff; width:100%;" onclick="cancelRepair()">ライン修復をやめる</button>`;
+  }
   html += '</div>';
   return html;
 }
@@ -1522,6 +1550,7 @@ window.deleteTrackPoint = function(i) {
 };
 // ② 区間削除（始点→終点）
 window.setTrackRangeStart = function(i) {
+  clearRepair();
   trackRangeStart = i;
   if (map) map.closePopup();
   drawTrackOverlays();
@@ -1600,6 +1629,102 @@ window.thinTrack = function() {
   appData.track = r.track;
   appData.trackTimes = r.times;
   afterTrackEdit('軌跡を整えました');
+};
+
+// ==========================================
+// ライン修復（起点ドット→地図タップで中継点→終点ドットで、区間を新しい経路に置き換える）
+// 区間削除の「逆の機能」：消して歯抜けになったルートを、正しい道なりに結び直す。
+// ==========================================
+let repairStart = null;   // 修復の起点インデックス
+let repairPts = [];       // 中継点 [lat, lon]（タップした順）
+let repairLayer = null;   // 中継点とプレビューラインの表示レイヤー
+let lastDotClickAt = 0;   // ドットのクリックと地図クリックの区別用
+let repairClickBound = false;
+
+function drawRepairPreview() {
+  if (!map || !window.L) return;
+  if (!repairLayer) repairLayer = L.layerGroup().addTo(map);
+  repairLayer.clearLayers();
+  if (repairStart === null || !appData.track || !appData.track[repairStart]) return;
+  const pts = [appData.track[repairStart]].concat(repairPts);
+  repairPts.forEach(p => {
+    L.circleMarker(p, { radius: 6, color: '#ffffff', weight: 2, fillColor: '#1a9e4b', fillOpacity: 1 }).addTo(repairLayer);
+  });
+  if (pts.length > 1) {
+    L.polyline(pts, { color: '#1a9e4b', weight: 4, opacity: 0.9, dashArray: '6 4' }).addTo(repairLayer);
+  }
+}
+function clearRepair() {
+  repairStart = null;
+  repairPts = [];
+  if (repairLayer) repairLayer.clearLayers();
+}
+function onRepairMapClick(e) {
+  if (repairStart === null) return;
+  if (Date.now() - lastDotClickAt < 300) return; // ドット自体のクリックは中継点にしない
+  repairPts.push([
+    Math.round(e.latlng.lat * 10000000) / 10000000,
+    Math.round(e.latlng.lng * 10000000) / 10000000
+  ]);
+  drawRepairPreview();
+  showToast(`中継点を置きました（${repairPts.length} 点）。終点のドットをタップして「つなぐ」を押してください`);
+}
+window.setRepairStart = function(i) {
+  trackRangeStart = null;
+  repairStart = i;
+  repairPts = [];
+  if (map) {
+    map.closePopup();
+    if (!repairClickBound) { map.on('click', onRepairMapClick); repairClickBound = true; }
+  }
+  drawRepairPreview();
+  showToast('ライン修復の起点を設定しました。地図をタップして中継点を置き、終点のドットをタップしてください');
+};
+window.cancelRepair = function() {
+  clearRepair();
+  if (map) map.closePopup();
+  drawTrackOverlays();
+  showToast('ライン修復をやめました');
+};
+// 起点と終点の間を中継点で置き換えた新しい track/times を返す（純粋関数）
+function buildBridge(track, times, startIdx, endIdx, midPts) {
+  const lo = Math.min(startIdx, endIdx), hi = Math.max(startIdx, endIdx);
+  const mids = (startIdx <= endIdx) ? midPts.slice() : midPts.slice().reverse();
+  const tLo = parseClockValue(times[lo] || ''), tHi = parseClockValue(times[hi] || '');
+  const midTimes = mids.map((_, k) => {
+    if (tLo !== null && tHi !== null && tHi > tLo) {
+      return formatClockFromValue(Math.round(tLo + (tHi - tLo) * (k + 1) / (mids.length + 1)));
+    }
+    if (times[lo]) return times[lo];
+    if (times[hi]) return times[hi];
+    return '';
+  });
+  return {
+    track: track.slice(0, lo + 1).concat(mids, track.slice(hi)),
+    times: times.slice(0, lo + 1).concat(midTimes, times.slice(hi)),
+    inserted: mids.length,
+    dropped: hi - lo - 1
+  };
+}
+window.commitRepair = function(endIdx) {
+  if (repairStart === null || !appData.track || !appData.track[endIdx]) return;
+  if (endIdx === repairStart) { alert('終点には、起点と別のドットを選んでください。'); return; }
+  const lo = Math.min(repairStart, endIdx), hi = Math.max(repairStart, endIdx);
+  const dropped = hi - lo - 1;
+  let msg = `ライン修復を実行します。\n${trackTimeLabel(lo)} 〜 ${trackTimeLabel(hi)} の間を、中継点 ${repairPts.length} 点の新しい経路に置き換えます。`;
+  if (dropped > 0) msg += `\n（間にある軌跡点 ${dropped} 点は置き換えられて消えます）`;
+  if (repairPts.length === 0) msg += '\n（中継点がないので、起点と終点が直線で結ばれます）';
+  msg += '\n\n実行しますか？（あとで「軌跡を元に戻す」で1回だけ取り消せます）';
+  if (!confirm(msg)) return;
+  const times = (Array.isArray(appData.trackTimes) ? appData.trackTimes : []).slice();
+  while (times.length < appData.track.length) times.push('');
+  snapshotTrack();
+  const r = buildBridge(appData.track, times, repairStart, endIdx, repairPts);
+  appData.track = r.track;
+  appData.trackTimes = r.times;
+  clearRepair();
+  if (map) map.closePopup();
+  afterTrackEdit(`ラインをつなぎ直しました（中継点 ${r.inserted} 点）`);
 };
 
 // マーカー再描画（地図ピンのポップアップにメモ、写真、動画再生ボタンを表示）
@@ -3715,6 +3840,10 @@ function showToast(msg) {
 
 // 初期化
 window.addEventListener('DOMContentLoaded', () => {
+  // 軌跡ドット（ドラッグ可能なマーカー）の見た目
+  const dotStyle = document.createElement('style');
+  dotStyle.textContent = '.tdot-wrap{background:transparent;border:none;}.tdot{width:12px;height:12px;border-radius:50%;background:#e8710a;border:1.5px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.5);cursor:grab;}';
+  document.head.appendChild(dotStyle);
   // 軌跡編集ボタン（整える／元に戻す）をツールバーに追加
   const fitBtn = document.getElementById('btnFitMap');
   if (fitBtn && fitBtn.parentNode) {
