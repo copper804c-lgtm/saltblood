@@ -1416,7 +1416,7 @@ function drawTrackOverlays() {
       const label = `🕒 ${t}<br>📍 ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`;
       const dot = L.circleMarker([lat, lon], { radius: 5, color: '#ffffff', weight: 1.5, fillColor: '#e8710a', fillOpacity: 0.95 });
       dot.bindTooltip(label, { direction: 'top' });
-      dot.bindPopup(`<div class="popup-box"><div class="popup-time">${label}</div><button class="btn btn-accent btn-sm popup-btn" style="margin-top:6px; background:#0b7a8b; color:#fff;" onclick="registerPointFromTrack(${i})">＋ この地点を登録する</button></div>`);
+      dot.bindPopup(trackDotPopupHtml(i));
       layer.addLayer(dot);
       dotCount++;
     };
@@ -1429,19 +1429,178 @@ function drawTrackOverlays() {
   }
 }
 
-// 地点ピンを動かしたとき、一番近い軌跡点（100m以内）も一緒に動かして青い線を追従させる
+// 地点ピンを動かしたとき、元の位置の近く（50m以内）にある軌跡点をまとめて同じだけずらし、
+// 青い線が一帯で追従するようにする（最寄り1点だけだと密集地で線が取り残されて絡まるため）。
+// 50m以内に無い場合は、従来どおり最寄り1点（100m以内）をピンの位置へ動かす。
 function moveNearestTrackPoint(oldLat, oldLon, newLat, newLon) {
   if (!appData.track || appData.track.length === 0) return;
+  const dLat = newLat - oldLat, dLon = newLon - oldLon;
+  const nearIdx = [];
   let best = -1, bestD = Infinity;
   appData.track.forEach((pt, i) => {
     const d = calcDistance(oldLat, oldLon, pt[0], pt[1]);
+    if (d <= 50) nearIdx.push(i);
     if (d < bestD) { bestD = d; best = i; }
   });
-  if (best >= 0 && bestD <= 100) {
+  if (nearIdx.length > 0) {
+    snapshotTrack();
+    nearIdx.forEach(i => {
+      appData.track[i] = [
+        Math.round((appData.track[i][0] + dLat) * 10000000) / 10000000,
+        Math.round((appData.track[i][1] + dLon) * 10000000) / 10000000
+      ];
+    });
+    drawTrackOverlays();
+  } else if (best >= 0 && bestD <= 100) {
+    snapshotTrack();
     appData.track[best] = [newLat, newLon];
     drawTrackOverlays();
   }
 }
+
+// ==========================================
+// 軌跡の編集（ドットの単点削除・区間削除・間引き・取り消し）
+// ==========================================
+let trackRangeStart = null; // 区間削除の始点インデックス
+let trackBackup = null;     // {track, trackTimes} 取り消し用（1回分）
+
+function snapshotTrack() {
+  trackBackup = {
+    track: JSON.parse(JSON.stringify(appData.track || [])),
+    trackTimes: JSON.parse(JSON.stringify(appData.trackTimes || []))
+  };
+  updateTrackUndoButton();
+}
+function updateTrackUndoButton() {
+  const b = document.getElementById('btnUndoTrack');
+  if (b) b.style.display = trackBackup ? '' : 'none';
+}
+// 軌跡を書き換えたあとの共通処理（距離の再計算・保存・再描画）
+function afterTrackEdit(msg) {
+  trackRangeStart = null;
+  recalcDistanceFromTrack();
+  saveDataToStorage();
+  drawTrackOverlays();
+  updateHeaderDisplay();
+  if (msg) showToast(msg);
+}
+function trackTimeLabel(i) {
+  const t = (Array.isArray(appData.trackTimes) && appData.trackTimes[i]) ? appData.trackTimes[i] : '';
+  return t || '時刻なし';
+}
+// 軌跡ドットのポップアップ（登録・削除・区間削除）
+function trackDotPopupHtml(i) {
+  const t = appData.trackTimes[i];
+  const lat = appData.track[i][0], lon = appData.track[i][1];
+  const label = `🕒 ${t}<br>📍 ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`;
+  const base = 'class="btn btn-accent btn-sm popup-btn"';
+  let html = `<div class="popup-box"><div class="popup-time">${label}</div>`;
+  html += `<button ${base} style="margin-top:6px; background:#0b7a8b; color:#fff; width:100%;" onclick="registerPointFromTrack(${i})">＋ この地点を登録する</button>`;
+  html += `<button ${base} style="margin-top:6px; background:#c0392b; color:#fff; width:100%;" onclick="deleteTrackPoint(${i})">🗑️ この軌跡点を削除</button>`;
+  if (trackRangeStart === null) {
+    html += `<button ${base} style="margin-top:6px; background:#555f6b; color:#fff; width:100%;" onclick="setTrackRangeStart(${i})">✂️ 区間削除の始点にする</button>`;
+  } else if (trackRangeStart === i) {
+    html += `<div style="margin-top:6px; font-size:0.82rem; color:#c0392b;">✂️ 区間削除の始点に設定済みです。終点のドットをタップしてください。</div>`;
+    html += `<button ${base} style="margin-top:6px; background:#555f6b; color:#fff; width:100%;" onclick="cancelTrackRange()">区間削除をやめる</button>`;
+  } else {
+    const lo = Math.min(trackRangeStart, i), hi = Math.max(trackRangeStart, i);
+    html += `<button ${base} style="margin-top:6px; background:#c0392b; color:#fff; width:100%;" onclick="deleteTrackRange(${i})">✂️ 始点〜この点までを削除（${hi - lo + 1}点）</button>`;
+    html += `<button ${base} style="margin-top:6px; background:#555f6b; color:#fff; width:100%;" onclick="cancelTrackRange()">区間削除をやめる</button>`;
+  }
+  html += '</div>';
+  return html;
+}
+// ① 軌跡点の単点削除
+window.deleteTrackPoint = function(i) {
+  if (!appData.track || !appData.track[i]) return;
+  if (!confirm(`軌跡点（${trackTimeLabel(i)}）を1点削除しますか？`)) return;
+  snapshotTrack();
+  appData.track.splice(i, 1);
+  if (Array.isArray(appData.trackTimes) && i < appData.trackTimes.length) appData.trackTimes.splice(i, 1);
+  if (map) map.closePopup();
+  afterTrackEdit('軌跡点を削除しました');
+};
+// ② 区間削除（始点→終点）
+window.setTrackRangeStart = function(i) {
+  trackRangeStart = i;
+  if (map) map.closePopup();
+  drawTrackOverlays();
+  showToast(`区間削除の始点（${trackTimeLabel(i)}）を設定しました。終点のドットをタップしてください`);
+};
+window.cancelTrackRange = function() {
+  trackRangeStart = null;
+  if (map) map.closePopup();
+  drawTrackOverlays();
+  showToast('区間削除をやめました');
+};
+window.deleteTrackRange = function(endIdx) {
+  if (trackRangeStart === null || !appData.track) return;
+  const lo = Math.min(trackRangeStart, endIdx), hi = Math.max(trackRangeStart, endIdx);
+  const count = hi - lo + 1;
+  if (!confirm(`軌跡の区間を削除しますか？\n${trackTimeLabel(lo)} 〜 ${trackTimeLabel(hi)} の ${count} 点を削除します。`)) return;
+  snapshotTrack();
+  appData.track.splice(lo, count);
+  if (Array.isArray(appData.trackTimes) && lo < appData.trackTimes.length) {
+    appData.trackTimes.splice(lo, Math.min(count, appData.trackTimes.length - lo));
+  }
+  if (map) map.closePopup();
+  afterTrackEdit(`区間の軌跡点 ${count} 点を削除しました`);
+};
+// 取り消し（直前の軌跡編集を1回だけ戻す）
+window.undoTrackEdit = function() {
+  if (!trackBackup) return;
+  appData.track = trackBackup.track;
+  appData.trackTimes = trackBackup.trackTimes;
+  trackBackup = null;
+  updateTrackUndoButton();
+  afterTrackEdit('軌跡を元に戻しました');
+};
+// ③ 間引き：半径 radiusM 以内に密集した軌跡点を代表1点（重心）に集約する
+function thinTrackData(track, times, radiusM) {
+  const n = track.length;
+  const outTrack = [], outTimes = [];
+  let removed = 0, clusters = 0;
+  let i = 0;
+  while (i < n) {
+    let j = i + 1;
+    while (j < n && calcDistance(track[i][0], track[i][1], track[j][0], track[j][1]) <= radiusM) j++;
+    const count = j - i;
+    if (count === 1) {
+      outTrack.push(track[i]);
+      outTimes.push(times[i] || '');
+    } else {
+      let la = 0, lo = 0;
+      for (let k = i; k < j; k++) { la += track[k][0]; lo += track[k][1]; }
+      outTrack.push([
+        Math.round(la / count * 10000000) / 10000000,
+        Math.round(lo / count * 10000000) / 10000000
+      ]);
+      outTimes.push(times[i] || '');
+      removed += count - 1;
+      clusters++;
+    }
+    i = j;
+  }
+  return { track: outTrack, times: outTimes, removed: removed, clusters: clusters };
+}
+window.thinTrack = function() {
+  if (!appData.track || appData.track.length < 3) {
+    alert('整える対象のGPS軌跡がありません。');
+    return;
+  }
+  const times = (Array.isArray(appData.trackTimes) ? appData.trackTimes : []).slice();
+  while (times.length < appData.track.length) times.push('');
+  const r = thinTrackData(appData.track, times, 30);
+  if (r.removed === 0) {
+    alert('半径30m以内に密集した軌跡点は見つかりませんでした。');
+    return;
+  }
+  if (!confirm(`密集した軌跡点を整えます。\n・密集していた場所：${r.clusters} か所\n・軌跡点：${appData.track.length} 点 → ${r.track.length} 点（${r.removed} 点を集約）\n\n実行しますか？（あとで「軌跡を元に戻す」で1回だけ取り消せます）`)) return;
+  snapshotTrack();
+  appData.track = r.track;
+  appData.trackTimes = r.times;
+  afterTrackEdit('軌跡を整えました');
+};
 
 // マーカー再描画（地図ピンのポップアップにメモ、写真、動画再生ボタンを表示）
 function renderMarkers() {
@@ -3556,6 +3715,24 @@ function showToast(msg) {
 
 // 初期化
 window.addEventListener('DOMContentLoaded', () => {
+  // 軌跡編集ボタン（整える／元に戻す）をツールバーに追加
+  const fitBtn = document.getElementById('btnFitMap');
+  if (fitBtn && fitBtn.parentNode) {
+    const thinBtn = document.createElement('button');
+    thinBtn.className = 'btn btn-outline btn-sm';
+    thinBtn.id = 'btnThinTrack';
+    thinBtn.textContent = '🧹 軌跡を整える';
+    thinBtn.title = '密集した軌跡点を半径30mで1点にまとめます（滞在中のGPSのブレ対策）';
+    thinBtn.addEventListener('click', () => window.thinTrack());
+    const undoBtn = document.createElement('button');
+    undoBtn.className = 'btn btn-outline btn-sm';
+    undoBtn.id = 'btnUndoTrack';
+    undoBtn.textContent = '↩️ 軌跡を元に戻す';
+    undoBtn.style.display = 'none';
+    undoBtn.addEventListener('click', () => window.undoTrackEdit());
+    fitBtn.parentNode.insertBefore(thinBtn, fitBtn.nextSibling);
+    fitBtn.parentNode.insertBefore(undoBtn, thinBtn.nextSibling);
+  }
   loadSavedData();
   sortPointsChronologically();
   refreshHeaderTimesFromPoints();
