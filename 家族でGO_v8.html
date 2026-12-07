@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家族でGO！</title>
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic',sans-serif;background:#F5F0E8;color:#2C1810;font-size:13px;line-height:1.6}
+#hdr{background:#5C3720;display:flex;align-items:center;height:50px;padding:0 10px;gap:8px}
+.hlogo{width:28px;height:28px;background:#7B4F2E;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#FFF;font-size:13px;flex-shrink:0}
+.htitle{color:#FFF;font-size:14px;font-weight:bold;flex-shrink:0;margin-right:4px}
+.hnav{display:flex;height:100%;overflow-x:auto}
+.nb{background:none;border:none;color:rgba(255,255,255,.75);padding:0 9px;height:100%;cursor:pointer;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-bottom:2px solid transparent;font-family:inherit;white-space:nowrap;flex-shrink:0}
+.nb i{font-size:16px}
+.nb:hover,.nb.on{color:#FFF;border-bottom-color:#F0D094;background:rgba(255,255,255,.1)}
+#abody{padding:12px}
+.page{display:none}.page.on{display:block}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;flex-wrap:wrap;gap:7px;padding-bottom:9px;border-bottom:1px solid #DDD}
+.ph-ttl{font-size:14px;font-weight:bold;color:#5C3720;display:flex;align-items:center;gap:5px}
+.brow{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #CCC;background:#FFF;color:#333;font-family:inherit}
+.btn:hover{background:#EEE}
+.btn-pr{background:#7B4F2E;color:#FFF;border-color:#7B4F2E}.btn-pr:hover{background:#5C3720}
+.btn-sc{background:#3D6B4F;color:#FFF;border-color:#3D6B4F}.btn-sc:hover{background:#2C5038}
+.btn-dn{background:#A32D2D;color:#FFF;border-color:#A32D2D}.btn-dn:hover{background:#7B1F1F}
+.btn-xs{padding:3px 7px;font-size:11px}
+.card{background:#FFF;border:1px solid #D8C9B0;border-radius:8px;padding:13px;margin-bottom:9px}
+.ct{font-size:13px;font-weight:bold;color:#5C3720;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid #EEE;display:flex;align-items:center;gap:5px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}
+.fgrp{display:flex;flex-direction:column;gap:3px}
+.fgrp label{font-size:11px;color:#6B4735;font-weight:bold}
+.fgrp input,.fgrp select,.fgrp textarea{width:100%;padding:6px 9px;border:1px solid #CCC;border-radius:5px;font-size:12px;background:#FFF;color:#222;font-family:inherit}
+.fgrp input:focus,.fgrp select:focus,.fgrp textarea:focus{outline:none;border-color:#C4906A}
+.fgrp textarea{resize:vertical;min-height:58px}
+.cbar{background:#F5EAD7;border-radius:5px;padding:8px 11px;margin:7px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:5px;font-size:12px;border:1px solid #DEC6A0}
+.cbar .cl{color:#7B4F2E}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:9px;margin-top:9px}
+.pc{background:#FFF;border:1px solid #D8C9B0;border-radius:8px;padding:11px;cursor:pointer;position:relative}
+.pc:hover{border-color:#C4906A}
+.pc.dec{background:#F8F8F8;border-color:#C8C8C8}
+.pc.pet{background:#EFF8F1;border-color:#7BAF8A}
+.pc-top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.pc-av{width:40px;height:40px;border-radius:50%;border:1px solid #DDD;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pc-av.m{background:#E8F0FD}.pc-av.f{background:#FCE8F0}.pc-av.pt{background:#E6F4EA}
+.pc-name{font-size:13px;font-weight:bold;color:#2C1810}
+.pc-name.dec{color:#888}
+.pc-kana{font-size:10px;color:#999}
+.pc-badge{display:inline-block;font-size:10px;padding:1px 7px;border-radius:9px;margin-top:2px}
+.ba{background:#D4EDDA;color:#1A5E2C}.bd{background:#E8E8E8;color:#555}.bp{background:#E3F0FF;color:#1A4A8E}
+.pc-grid{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:11px}
+.pl{color:#999}.pv{color:#444}.pv.dec{color:#AAA}
+.hhbadge{position:absolute;top:6px;right:7px;background:#B8762E;color:#FFF;font-size:9px;padding:2px 6px;border-radius:8px}
+.fcbadges{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.fcbadge{font-size:10px;padding:1px 7px;border-radius:8px;color:#FFF;display:inline-block}
+.ftabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+.tree-outer{overflow:auto;border:1px solid #D8C9B0;border-radius:7px;background:#FDF9F4;min-height:160px;padding:7px}
+.tabs{display:flex;border-bottom:1px solid #DDD;margin-bottom:11px}
+.tab{padding:6px 13px;font-size:12px;cursor:pointer;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:#888;font-family:inherit}
+.tab:hover{color:#5C3720;background:#FDF5ED}
+.tab.on{border-bottom-color:#7B4F2E;color:#5C3720;font-weight:bold}
+.tc{display:none}.tc.on{display:block}
+.rli{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:5px;border:1px solid #DDD;background:#F9F5F0;margin-bottom:5px;font-size:12px}
+.rln{flex:1;color:#333}
+.gpanel{background:#FDF5ED;border:1px solid #DEC6A0;border-radius:5px;padding:9px 12px;font-size:12px;line-height:1.7;color:#6B4735;margin-bottom:10px}
+.gpanel h4{font-size:12px;font-weight:bold;color:#5C3720;margin-bottom:5px}
+.gpanel ul{padding-left:16px}
+.gpanel li{margin-bottom:2px}
+.tbl-wrap{overflow:auto;max-height:55vh;border:1px solid #D8C9B0;border-radius:5px}
+.stbl{border-collapse:separate;border-spacing:0;white-space:nowrap;width:max-content;min-width:100%}
+.stbl thead th{position:sticky;top:0;z-index:10;background:#5C3720;color:#FFF;padding:5px 9px;font-weight:bold;text-align:center;border-bottom:1px solid #4A2A15;font-size:12px}
+.stbl thead th.cy{position:sticky;top:0;left:0;z-index:20;background:#4A2A15;border-right:1px solid #7B4F2E;min-width:52px}
+.stbl thead th.cw{position:sticky;top:0;left:52px;z-index:20;background:#4A2A15;border-right:2px solid #7B4F2E;min-width:86px}
+.stbl tbody td{padding:4px 9px;border-bottom:1px solid #EEE;text-align:center;min-width:66px;background:#FFF;color:#333;font-size:12px}
+.stbl tbody td.cy{position:sticky;left:0;z-index:5;background:#F5EAD7;color:#5C3720;font-weight:bold;border-right:1px solid #DEC6A0}
+.stbl tbody td.cw{position:sticky;left:52px;z-index:5;background:#FAF3E8;color:#7B4F2E;font-size:11px;border-right:2px solid #DEC6A0}
+.stbl tbody tr:hover td{background:#FEF9F2}
+.stbl tbody tr:hover td.cy{background:#E8D4BA;color:#4A2A15}
+.stbl tbody tr:hover td.cw{background:#EFE5D2}
+.stbl td.by{background:#FFFBE6;color:#7B4500;font-weight:bold}
+.stbl td.dy{background:#F2F2F2;color:#666}
+.stbl td.aft{color:#AAA}
+.stbl tr.cur td{background:#FFF5E6}
+.stbl tr.cur td.cy{background:#B8762E;color:#FFF}
+.stbl tr.cur td.cw{background:#F0D094;color:#5C3720}
+.srow{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid #EEE;font-size:12px}
+.srow .sn{flex:1;font-weight:bold;color:#333}
+.srow .ss{color:#888;font-size:11px}
+.stat-g{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stat-box{padding:9px;border-radius:5px;text-align:center;border:1px solid #DDD}
+.kamon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:8px}
+.kamon-item{border:2px solid #DDD;border-radius:6px;padding:7px;text-align:center;cursor:pointer;background:#FFF}
+.kamon-item:hover{border-color:#7B4F2E;background:#FDF5ED}
+.kamon-item.sel{border-color:#7B4F2E;background:#F5EAD7}
+.kamon-item svg{display:block;margin:0 auto 3px}
+.kamon-item span{font-size:10px;color:#666;display:block}
+.ov{display:none;position:absolute;top:0;left:0;width:100%;background:rgba(0,0,0,.5);z-index:200;min-height:100%}
+.ov.open{display:block}
+.md{background:#FFF;border-radius:9px;max-width:680px;margin:18px auto;border:1px solid #D8C9B0}
+.mh{background:#7B4F2E;color:#FFF;padding:11px 15px;display:flex;align-items:center;justify-content:space-between;border-radius:9px 9px 0 0}
+.mh-t{font-size:13px;font-weight:bold}
+.mclose{background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;line-height:1}
+.mb{padding:15px}
+.snote{background:#F5EAD7;border-radius:5px;padding:7px 10px;margin-bottom:9px;border:1px solid #DEC6A0;font-size:12px;color:#7B4F2E}
+/* ②ローディング */
+#loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#loading-overlay.show{display:flex}
+.spin{width:42px;height:42px;border:5px solid rgba(255,255,255,.3);border-top-color:#FFF;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{color:#FFF;font-size:13px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* ②処理中ボタン無効化 */
+.btn.working{opacity:.6;cursor:not-allowed;pointer-events:none}
+/* 結果カード */
+.res-card{background:#FFF;border:1px solid #D8C9B0;border-radius:7px;padding:12px;margin-bottom:10px}
+.res-card-title{font-size:13px;font-weight:bold;color:#5C3720;margin-bottom:8px;border-bottom:1px solid #EEE;padding-bottom:6px}
+/* 住所録テーブル */
+.addr-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.addr-tbl th{background:#5C3720;color:#FFF;padding:5px 8px;text-align:left;font-weight:bold}
+.addr-tbl td{padding:5px 8px;border-bottom:1px solid #EEE;vertical-align:top}
+.addr-tbl tr:hover td{background:#FEF9F2}
+/* 年代集計バー */
+.gen-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.gen-bar-fill{height:16px;border-radius:3px;background:#7B4F2E;min-width:4px;transition:width .4s}
+.gen-bar-label{min-width:65px;color:#555}
+.gen-bar-count{color:#333;font-weight:bold;min-width:30px}
+/* 備考トピック */
+.topic-tag{display:inline-block;background:#F5EAD7;border:1px solid #DEC6A0;border-radius:12px;padding:3px 10px;margin:2px;font-size:11px;cursor:pointer;color:#5C3720}
+.topic-tag:hover{background:#DEC6A0}
+.topic-result{background:#FFF8F0;border:1px solid #E8D8C0;border-radius:5px;padding:9px;margin-top:8px;font-size:12px;display:none}
+@media(max-width:500px){
+  .pgrid{grid-template-columns:1fr}
+  .nb{padding:0 6px;font-size:9px}
+}
+@media print{
+  /* 印刷時は #pzone だけ表示し、他はすべて非表示 */
+  body > *{display:none!important}
+  #loading-overlay{display:none!important}
+  #pzone{display:block!important}
+  /* sticky を解除して印刷時に全列表示 */
+  .stbl thead th,
+  .stbl thead th.cy,
+  .stbl thead th.cw,
+  .stbl tbody td.cy,
+  .stbl tbody td.cw{position:static!important}
+  .tbl-wrap{overflow:visible!important;max-height:none!important;border:none!important}
+  .stbl tbody td.cy{background:#F5EAD7!important;color:#5C3720!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl tbody td.cw{background:#FAF3E8!important;color:#7B4F2E!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl thead th{background:#5C3720!important;color:#FFF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl thead th.cy,.stbl thead th.cw{background:#4A2A15!important;color:#FFF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl tr.cur td.cy{background:#B8762E!important;color:#FFF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl tr.cur td.cw{background:#F0D094!important;color:#5C3720!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl td.by{background:#FFFBE6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stbl td.dy{background:#F2F2F2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .addr-tbl th{background:#5C3720!important;color:#FFF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-title{font-size:15px;font-weight:bold;margin-bottom:6px;color:#2C1810}
+  .print-note{font-size:10px;color:#888;margin-bottom:8px}
+  @page{margin:12mm;size:A4 landscape}
+}
+#pzone{display:none;padding:12px}
+#toast{position:absolute;bottom:12px;right:12px;background:#3D6B4F;color:#FFF;padding:8px 14px;border-radius:5px;font-size:12px;transform:translateX(220%);transition:transform .25s;z-index:999;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap" style="position:relative;min-height:400px">
+
+<!-- ②ローディングオーバーレイ -->
+<div id="loading-overlay">
+  <div class="spin"></div>
+  <div class="loading-msg" id="loading-msg">処理中...</div>
+</div>
+
+<div id="hdr">
+  <div class="hlogo">🏠</div>
+  <div class="htitle">家族でGO！</div>
+  <nav class="hnav">
+    <button class="nb on" onclick="gp('personal')" id="nav-personal"><i class="ri-id-card-line"></i>個人</button>
+    <button class="nb" onclick="gp('family')" id="nav-family"><i class="ri-team-line"></i>家族</button>
+    <button class="nb" onclick="gp('search')" id="nav-search"><i class="ri-search-line"></i>検索</button>
+    <button class="nb" onclick="gp('relation')" id="nav-relation"><i class="ri-node-tree"></i>家系図</button>
+    <button class="nb" onclick="gp('settings')" id="nav-settings"><i class="ri-settings-3-line"></i>設定</button>
+    <button class="nb" onclick="gp('data')" id="nav-data"><i class="ri-database-2-line"></i>データ</button>
+  </nav>
+</div>
+
+<div id="abody">
+
+<!-- 個人カード -->
+<div class="page on" id="page-personal">
+  <div class="ph">
+    <div class="ph-ttl"><i class="ri-id-card-line"></i> 個人カード一覧</div>
+    <div class="brow">
+      <button class="btn btn-xs guide-btn" onclick="toggleGuide('personal')"><i class="ri-question-line"></i> 使い方</button>
+      <button class="btn btn-xs" onclick="printPage('個人カード一覧')"><i class="ri-printer-line"></i> PDF印刷</button>
+      <button class="btn btn-pr" onclick="opn()"><i class="ri-add-circle-line"></i> 新規追加</button>
+    </div>
+  </div>
+  <div id="guide-personal" class="gpanel" style="display:none"></div>
+  <div class="brow" style="margin-bottom:8px">
+    <button class="btn btn-xs" onclick="fp('all')">全員</button>
+    <button class="btn btn-xs" onclick="fp('alive')">存命</button>
+    <button class="btn btn-xs" onclick="fp('dec')">故人</button>
+    <button class="btn btn-xs" onclick="fp('pet')">ペット</button>
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+</div>
+
+<!-- 家族カード -->
+<div class="page" id="page-family">
+  <div class="ph">
+    <div class="ph-ttl"><i class="ri-team-line"></i> 家族カード</div>
+    <div class="brow">
+      <button class="btn btn-xs guide-btn" onclick="toggleGuide('family')"><i class="ri-question-line"></i> 使い方</button>
+      <button class="btn btn-xs" onclick="togPet()"><i class="ri-footprint-line"></i> ペット切替</button>
+      <button class="btn btn-xs" onclick="printPage('家族カード')"><i class="ri-printer-line"></i> PDF印刷</button>
+      <button class="btn btn-pr" onclick="opnfc()"><i class="ri-add-circle-line"></i> 新規家族カード</button>
+    </div>
+  </div>
+  <div id="guide-family" class="gpanel" style="display:none"></div>
+  <div class="ftabs" id="ftabs"></div>
+  <div id="fcard-area"></div>
+</div>
+
+<!-- 検索 -->
+<div class="page" id="page-search">
+  <div class="ph">
+    <div class="ph-ttl"><i class="ri-search-line"></i> 検索・集計</div>
+    <div class="brow"><button class="btn btn-xs guide-btn" onclick="toggleGuide('search')"><i class="ri-question-line"></i> 使い方</button></div>
+  </div>
+  <div id="guide-search" class="gpanel" style="display:none"></div>
+  <div class="tabs">
+    <button class="tab on" id="tab-tl" onclick="stab('tl')">時間軸</button>
+    <button class="tab" id="tab-fam" onclick="stab('fam')">家族軸</button>
+    <button class="tab" id="tab-era" onclick="stab('era')">年代別集計</button>
+    <button class="tab" id="tab-addr" onclick="stab('addr')">住所録</button>
+    <button class="tab" id="tab-topic" onclick="stab('topic')">備考トピック</button>
+  </div>
+
+  <!-- 時間軸 -->
+  <div class="tc on" id="stc-tl">
+    <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end;margin-bottom:9px">
+      <div class="fgrp"><label>開始年（西暦）</label><input type="number" id="yfrom" value="1950" style="width:78px"></div>
+      <div class="fgrp"><label>終了年（西暦）</label><input type="number" id="yto" value="2030" style="width:78px"></div>
+      <div class="fgrp" style="flex:1;min-width:180px">
+        <label>表示する人（PDF用フィルター）</label>
+        <div id="nf-wrap" style="display:flex;gap:5px;flex-wrap:wrap;padding:4px 0"></div>
+      </div>
+      <div style="display:flex;gap:5px">
+        <button class="btn btn-pr" id="btn-tl" onclick="bldtl()"><i class="ri-table-line"></i> 集計</button>
+        <button class="btn btn-xs" id="btn-ptl" onclick="printTl()"><i class="ri-printer-line"></i> PDF印刷</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#888;background:#F9F5F0;padding:6px 9px;border-radius:5px;border:1px solid #E8D8C0;margin-bottom:7px">
+      【凡例】橙背景＝今年 ／ 薄黄＝生誕年 ／ 灰色＝没年 ／ 括弧内数字＝没後（生誕年齢継続表示）
+    </div>
+    <div class="tbl-wrap" id="tl-result">
+      <div style="padding:28px;text-align:center;color:#AAA;background:#FFF">「集計」ボタンを押してください</div>
+    </div>
+  </div>
+
+  <!-- 家族軸 -->
+  <div class="tc" id="stc-fam">
+    <div style="display:flex;gap:9px;align-items:flex-end;margin-bottom:9px;flex-wrap:wrap">
+      <div class="fgrp" style="flex:1"><label>家族カードを選択</label><select id="fss"></select></div>
+      <div class="fgrp" style="flex:1"><label>フリーワード検索</label><input id="fam-kw" placeholder="氏名・続柄・連絡先など"></div>
+      <div class="fgrp"><label>絞込み</label>
+        <select id="fam-filter">
+          <option value="all">全員</option>
+          <option value="alive">存命のみ</option>
+          <option value="dec">故人のみ</option>
+          <option value="pet">ペットのみ</option>
+        </select>
+      </div>
+      <button class="btn btn-pr" id="btn-fs" onclick="bldfs()"><i class="ri-search-line"></i> 検索</button>
+    </div>
+    <div id="fs-result"></div>
+  </div>
+
+  <!-- 年代別集計 -->
+  <div class="tc" id="stc-era">
+    <div style="display:flex;gap:9px;align-items:flex-end;margin-bottom:9px;flex-wrap:wrap">
+      <div class="fgrp"><label>集計範囲</label>
+        <select id="era-fc">
+          <option value="__all__">全家族カード</option>
+        </select>
+      </div>
+      <button class="btn btn-pr" id="btn-era" onclick="bldEra()"><i class="ri-bar-chart-2-line"></i> 集計</button>
+      <button class="btn btn-xs" onclick="printEra()"><i class="ri-printer-line"></i> PDF印刷</button>
+    </div>
+    <div id="era-result"></div>
+  </div>
+
+  <!-- 住所録 -->
+  <div class="tc" id="stc-addr">
+    <div style="display:flex;gap:9px;align-items:flex-end;margin-bottom:9px;flex-wrap:wrap">
+      <div class="fgrp" style="flex:1"><label>家族カード</label>
+        <select id="addr-fc">
+          <option value="__all__">全家族カード</option>
+        </select>
+      </div>
+      <div class="fgrp"><label>表示順</label>
+        <select id="addr-sort">
+          <option value="name">氏名順</option>
+          <option value="kana">ふりがな順</option>
+          <option value="age">年齢順（若い順）</option>
+        </select>
+      </div>
+      <button class="btn btn-pr" id="btn-addr" onclick="bldAddr()"><i class="ri-contacts-book-line"></i> 住所録作成</button>
+      <button class="btn btn-xs" onclick="printAddr()"><i class="ri-printer-line"></i> PDF印刷</button>
+    </div>
+    <div id="addr-result"></div>
+  </div>
+
+  <!-- 備考トピック -->
+  <div class="tc" id="stc-topic">
+    <div style="display:flex;gap:9px;align-items:flex-end;margin-bottom:9px;flex-wrap:wrap">
+      <div class="fgrp"><label>対象の家族カード</label>
+        <select id="topic-fc">
+          <option value="__all__">全家族カード</option>
+        </select>
+      </div>
+      <button class="btn btn-pr" id="btn-topic" onclick="bldTopic()"><i class="ri-file-text-line"></i> トピック抽出</button>
+    </div>
+    <div style="font-size:11px;color:#888;background:#F9F5F0;padding:6px 9px;border-radius:5px;border:1px solid #E8D8C0;margin-bottom:9px">
+      個人カードの「備考」欄に入力されたテキストからキーワードを抽出し、クリックで該当メンバーを確認できます。
+    </div>
+    <div id="topic-result"></div>
+  </div>
+</div>
+
+<!-- 家系図 -->
+<div class="page" id="page-relation">
+  <div class="ph">
+    <div class="ph-ttl"><i class="ri-node-tree"></i> 家系図</div>
+    <div class="brow">
+      <button class="btn btn-xs guide-btn" onclick="toggleGuide('relation')"><i class="ri-question-line"></i> 使い方</button>
+      <button class="btn btn-xs" onclick="printPage('家系図')"><i class="ri-printer-line"></i> PDF印刷</button>
+      <button class="btn btn-pr" id="btn-rel" onclick="opnRel()"><i class="ri-git-branch-line"></i> 関係を設定</button>
+    </div>
+  </div>
+  <div id="guide-relation" class="gpanel" style="display:none"></div>
+  <div style="display:flex;gap:9px;align-items:center;margin-bottom:9px;flex-wrap:wrap">
+    <div class="fgrp"><label>家族カード</label><select id="rel-fc-sel" onchange="drawTreeWrap()" style="width:155px"></select></div>
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#333;cursor:pointer">
+      <input type="checkbox" id="rel-pet" checked onchange="drawTreeWrap()" style="width:auto;padding:0"> ペット表示
+    </label>
+  </div>
+  <div style="font-size:11px;color:#888;background:#F9F5F0;padding:6px 9px;border-radius:5px;border:1px solid #E8D8C0;margin-bottom:7px">
+    【凡例】破線＝婚姻関係 ／ 実線矢印＝親子関係 ／ ★＝世帯主 ／ 灰色枠＝故人
+  </div>
+  <div id="tree-panel" style="display:none;background:#FFF;border:1.5px solid #C4906A;border-radius:7px;padding:8px 10px;margin-bottom:7px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <strong id="tp-name-label" style="font-size:13px;color:#5C3720"></strong>
+      <input id="tp-name" placeholder="名前" style="width:130px;padding:5px;border:1px solid #D8C9B0;border-radius:5px">
+      <input id="tp-rel" placeholder="続柄（長男など）" style="width:115px;padding:5px;border:1px solid #D8C9B0;border-radius:5px">
+      <input id="tp-by" type="number" placeholder="生年" style="width:82px;padding:5px;border:1px solid #D8C9B0;border-radius:5px">
+      <input id="tp-dy" type="number" placeholder="没年" style="width:82px;padding:5px;border:1px solid #D8C9B0;border-radius:5px">
+      <button class="btn btn-pr btn-xs" onclick="treePanelSave()">保存</button>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">
+      <button class="btn btn-xs" onclick="treeAdd('child')">＋子を追加</button>
+      <button class="btn btn-xs" onclick="treeAdd('spouse')">＋配偶者を追加</button>
+      <button class="btn btn-xs" onclick="treeAdd('parent')">＋親を追加</button>
+      <button class="btn btn-xs" onclick="treeSwap(-1)">◀ 兄弟で左へ</button>
+      <button class="btn btn-xs" onclick="treeSwap(1)">兄弟で右へ ▶</button>
+      <button class="btn btn-xs" onclick="treeResetPos()">位置リセット</button>
+      <button class="btn btn-xs" onclick="treeOpenCard()">個人カードを開く</button>
+      <button class="btn btn-dn btn-xs" onclick="treeDelPerson()">この人を削除</button>
+    </div>
+    <div style="font-size:11px;color:#999;margin-top:5px">枠はドラッグで自由に動かせます（位置は保存されます）。関係線をクリックすると、その関係を削除できます。</div>
+  </div>
+  <div class="tree-outer" id="tree-outer"><div id="tree-svg"></div></div>
+  <p style="font-size:11px;color:#999;margin-top:5px">枠をクリックすると編集パネルが開きます。枠はドラッグで自由に動かせて、関係線をクリックするとその関係を削除できます。「関係を設定」でも親子・婚姻を追加・削除できます。</p>
+</div>
+
+<!-- 設定 -->
+<div class="page" id="page-settings">
+  <div class="ph">
+    <div class="ph-ttl"><i class="ri-settings-3-line"></i> 設定</div>
+    <div class="brow"><button class="btn btn-xs guide-btn" onclick="toggleGuide('settings')"><i class="ri-question-line"></i> 使い方</button></div>
+  </div>
+  <div id="guide-settings" class="gpanel" style="display:none"></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:11px">
+    <div class="card">
+      <div class="ct"><i class="ri-calendar-line" style="color:#7B4F2E"></i> 和暦設定</div>
+      <div id="wlist"></div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #EEE">
+        <div style="font-size:11px;font-weight:bold;color:#5C3720;margin-bottom:6px">新しい元号を追加</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+          <div class="fgrp"><label>元号名</label><input id="en" placeholder="令和"></div>
+          <div class="fgrp"><label>開始西暦</label><input id="ey" type="number" placeholder="2019"></div>
+          <div class="fgrp"><label>月</label><input id="em" type="number" min="1" max="12" placeholder="5"></div>
+          <div class="fgrp"><label>日</label><input id="ed" type="number" min="1" max="31" placeholder="1"></div>
+        </div>
+        <button class="btn btn-pr btn-xs" style="margin-top:7px" onclick="addEra()"><i class="ri-add-line"></i> 追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct"><i class="ri-heart-line" style="color:#A32D2D"></i> 家族カード管理</div>
+      <div id="fclist"></div>
+      <button class="btn btn-pr btn-xs" style="margin-top:9px" onclick="opnfc()"><i class="ri-add-circle-line"></i> 新規作成</button>
+    </div>
+  </div>
+</div>
+
+<!-- データ -->
+<div class="page" id="page-data">
+  <div class="ph">
+    <div class="ph-ttl"><i class="ri-database-2-line"></i> データ管理</div>
+    <div class="brow"><button class="btn btn-xs guide-btn" onclick="toggleGuide('data')"><i class="ri-question-line"></i> 使い方</button></div>
+  </div>
+  <div id="guide-data" class="gpanel" style="display:none"></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:11px">
+    <div class="card">
+      <div class="ct"><i class="ri-download-2-line" style="color:#3D6B4F"></i> エクスポート</div>
+      <div class="fgrp" style="margin-bottom:9px"><label>家族カードを選択</label><select id="exp-sel"></select></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-sc" id="btn-exp" onclick="expData()"><i class="ri-file-download-line"></i> 家族カードJSON</button>
+        <button class="btn btn-xs" id="btn-expall" onclick="expAll()"><i class="ri-archive-line"></i> 全データJSON</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct"><i class="ri-upload-2-line" style="color:#7B4F2E"></i> インポート</div>
+      <div style="border:2px dashed #CCC;border-radius:5px;padding:14px;text-align:center;cursor:pointer;background:#FAF8F5" onclick="document.getElementById('impf').click()">
+        <i class="ri-file-upload-line" style="font-size:22px;color:#AAA;display:block;margin-bottom:5px"></i>
+        <div style="font-size:12px;color:#AAA">クリックしてJSONファイルを選択</div>
+      </div>
+      <input type="file" id="impf" accept=".json" style="display:none" onchange="impData(event)">
+    </div>
+    <div class="card">
+      <div class="ct"><i class="ri-bar-chart-2-line" style="color:#B8762E"></i> 統計情報</div>
+      <div id="stats"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- abody -->
+
+<!-- 個人カードモーダル -->
+<div class="ov" id="pmo">
+<div class="md">
+  <div class="mh">
+    <span class="mh-t" id="pmo-t">個人カード 新規登録</span>
+    <button class="mclose" onclick="clsMo('pmo')"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="mb">
+    <div style="display:flex;align-items:center;gap:13px;margin-bottom:13px;flex-wrap:wrap">
+      <div style="text-align:center;flex-shrink:0">
+        <div id="avp" style="width:70px;height:70px;border-radius:50%;background:#F0E8DC;border:2px solid #CCC;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden" onclick="document.getElementById('imgi').click()">
+          <i class="ri-user-3-line" style="font-size:28px;color:#AAA"></i>
+        </div>
+        <div style="font-size:10px;color:#AAA;margin-top:2px">クリックで画像追加</div>
+        <input type="file" id="imgi" accept="image/*" style="display:none" onchange="prvImg(event)">
+      </div>
+      <div style="flex:1;min-width:190px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fgrp"><label>氏名（必須）</label><input id="fn" placeholder="山田 太郎"></div>
+          <div class="fgrp"><label>ふりがな</label><input id="fk" placeholder="やまだ たろう"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fg" style="gap:8px;margin-bottom:8px">
+      <div class="fgrp"><label>性別</label>
+        <select id="fgn"><option value="male">男性</option><option value="female">女性</option><option value="other">その他</option></select>
+      </div>
+      <div class="fgrp"><label>種別</label>
+        <select id="ftype" onchange="onTC()"><option value="human">人</option><option value="pet">ペット</option></select>
+      </div>
+      <div class="fgrp" id="frelg"><label>続柄</label><input id="frel" placeholder="長男・妻・祖父など"></div>
+      <div class="fgrp" id="fpetg" style="display:none"><label>種類</label><input id="fpet" placeholder="柴犬・猫など"></div>
+    </div>
+    <!-- ①連絡先追加 -->
+    <div style="padding:10px;background:#F0F8FF;border-radius:6px;margin-bottom:8px;border:1px solid #C0D8EE">
+      <div style="font-size:11px;font-weight:bold;color:#185FA5;margin-bottom:6px"><i class="ri-phone-line"></i> 連絡先情報</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px">
+        <div class="fgrp"><label>電話番号</label><input id="ftel" type="tel" placeholder="090-0000-0000"></div>
+        <div class="fgrp"><label>携帯番号</label><input id="fmobile" type="tel" placeholder="080-0000-0000"></div>
+        <div class="fgrp"><label>メールアドレス</label><input id="fmail" type="email" placeholder="example@mail.com"></div>
+        <div class="fgrp"><label>郵便番号</label><input id="fzip" placeholder="〒000-0000"></div>
+        <div class="fgrp" style="grid-column:1/-1"><label>住所</label><input id="faddr" placeholder="都道府県・市区町村・番地以降"></div>
+      </div>
+    </div>
+    <div class="fgrp" style="margin-bottom:8px">
+      <label>所属する家族カード（複数選択可）</label>
+      <div id="fc-chk-wrap" style="display:flex;flex-wrap:wrap;gap:6px;padding:7px 9px;background:#F9F5F0;border-radius:5px;border:1px solid #DDD;min-height:36px"></div>
+    </div>
+    <div style="padding:10px;background:#F5EAD7;border-radius:6px;margin-bottom:8px;border:1px solid #DEC6A0">
+      <div style="font-size:11px;font-weight:bold;color:#7B4F2E;margin-bottom:6px">生年月日</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+        <div class="fgrp"><label>西暦</label><input id="fby" type="number" placeholder="1970" oninput="calc()"></div>
+        <div class="fgrp"><label>月</label><input id="fbm" type="number" min="1" max="12" placeholder="1" oninput="calc()"></div>
+        <div class="fgrp"><label>日</label><input id="fbd" type="number" min="1" max="31" placeholder="1" oninput="calc()"></div>
+        <div class="fgrp"><label>和暦（自動）</label>
+          <div id="fbw" style="padding:5px 7px;background:#FFF;border:1px solid #CCC;border-radius:5px;font-size:11px;min-height:28px;color:#666"></div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:10px;background:#F5F5F5;border-radius:6px;margin-bottom:8px;border:1px solid #DDD">
+      <div style="font-size:11px;font-weight:bold;color:#888;margin-bottom:6px">没年月日（故人の場合のみ）</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+        <div class="fgrp"><label>西暦</label><input id="fdy" type="number" placeholder="空欄＝存命" oninput="calc()"></div>
+        <div class="fgrp"><label>月</label><input id="fdm" type="number" min="1" max="12" oninput="calc()"></div>
+        <div class="fgrp"><label>日</label><input id="fdd" type="number" min="1" max="31" oninput="calc()"></div>
+        <div class="fgrp"><label>和暦（自動）</label>
+          <div id="fdw" style="padding:5px 7px;background:#FFF;border:1px solid #CCC;border-radius:5px;font-size:11px;min-height:28px;color:#888"></div>
+        </div>
+      </div>
+    </div>
+    <div class="cbar">
+      <div><span class="cl">年齢（数え）：</span><strong id="cage">―</strong></div>
+      <div><span class="cl">生誕から：</span><strong id="cbnen">―</strong></div>
+      <div><span class="cl">没後：</span><strong id="cdaft">―</strong></div>
+    </div>
+    <div class="fgrp" style="margin-bottom:12px"><label>備考（学歴・職歴・エピソードなど）</label><textarea id="fmemo" placeholder="例：1985年 東京大学工学部卒業　1990年 田中花子と結婚　趣味：山登り・写真撮影"></textarea></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-pr" id="btn-savep" onclick="saveP()"><i class="ri-save-line"></i> 保存</button>
+      <button class="btn btn-dn" id="bdel" onclick="delP()" style="display:none"><i class="ri-delete-bin-line"></i> 削除</button>
+      <button class="btn" onclick="clsMo('pmo')">キャンセル</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 家族カードモーダル -->
+<div class="ov" id="fcmo">
+<div class="md">
+  <div class="mh">
+    <span class="mh-t" id="fcmo-t">家族カード 新規作成</span>
+    <button class="mclose" onclick="clsMo('fcmo')"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="mb">
+    <div class="fg" style="gap:8px;margin-bottom:11px">
+      <div class="fgrp" style="grid-column:1/-1"><label>カード名（必須）</label><input id="fcn" placeholder="山田家・田中鈴木家など"></div>
+      <div class="fgrp"><label>種別</label>
+        <select id="fctype">
+          <option value="original">原戸籍</option><option value="marriage">婚姻</option>
+          <option value="divorce">離婚後</option><option value="remarriage">再婚</option>
+        </select>
+      </div>
+      <div class="fgrp"><label>カラー識別</label>
+        <select id="fcc">
+          <option value="#7B4F2E">茶（標準）</option><option value="#3D6B4F">緑</option>
+          <option value="#185FA5">青</option><option value="#A32D2D">赤</option>
+          <option value="#7B4EA6">紫</option><option value="#B8762E">橙</option>
+        </select>
+      </div>
+      <div class="fgrp" style="grid-column:1/-1"><label>備考</label><textarea id="fcm" style="min-height:46px"></textarea></div>
+    </div>
+    <div style="border-top:1px solid #EEE;padding-top:11px;margin-bottom:11px">
+      <div style="font-size:12px;font-weight:bold;color:#5C3720;margin-bottom:7px"><i class="ri-shield-star-line"></i> 家紋（画像アップロードまたは候補から選択）</div>
+      <div style="display:flex;gap:7px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+        <button class="btn btn-xs" onclick="document.getElementById('kamon-img-in').click()"><i class="ri-upload-line"></i> 画像をアップロード</button>
+        <input type="file" id="kamon-img-in" accept="image/*" style="display:none" onchange="kamonImgUp(event)">
+        <button class="btn btn-xs" onclick="toggleKamonPicker()"><i class="ri-shield-star-line"></i> 候補一覧から選ぶ</button>
+        <button class="btn btn-xs btn-dn" id="kamon-clear-btn" onclick="clearKamon()" style="display:none"><i class="ri-close-line"></i> クリア</button>
+      </div>
+      <div id="kamon-preview" style="display:none;text-align:center;margin-bottom:8px">
+        <div id="kamon-preview-inner" style="width:60px;height:60px;border-radius:50%;border:2px solid #D8C9B0;background:#FFF;display:inline-flex;align-items:center;justify-content:center;overflow:hidden"></div>
+        <div style="font-size:10px;color:#888;margin-top:3px" id="kamon-preview-label"></div>
+      </div>
+      <div id="kamon-picker" style="display:none">
+        <div style="font-size:11px;color:#888;margin-bottom:5px">家紋をクリックして選択。「DL」ボタンでSVGをダウンロードできます。</div>
+        <div class="kamon-grid" id="kamon-grid"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:5px">
+      <button class="btn btn-pr" id="btn-savefc" onclick="saveFc()"><i class="ri-save-line"></i> 保存</button>
+      <button class="btn" onclick="clsMo('fcmo')">キャンセル</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 関係設定モーダル -->
+<div class="ov" id="relmo">
+<div class="md" style="max-width:660px">
+  <div class="mh">
+    <span class="mh-t">家族関係を設定</span>
+    <button class="mclose" onclick="clsMo('relmo')"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="mb">
+    <div style="margin-bottom:9px">
+      <div class="fgrp" style="display:inline-block;min-width:190px">
+        <label>対象の家族カード</label>
+        <select id="rel-fc-edit" onchange="loadRelEdit()"></select>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab on" id="rtab-p" onclick="reltab('p')">親子関係</button>
+      <button class="tab" id="rtab-s" onclick="reltab('s')">婚姻関係</button>
+    </div>
+    <div id="rtc-p">
+      <div class="snote">「親（Parent）」→「子（Child）」の関係を設定します。婚姻関係は「婚姻関係」タブで別途設定してください。</div>
+      <div id="rpl" style="margin-bottom:9px"></div>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:9px;background:#F5EAD7;border-radius:5px;border:1px solid #DEC6A0">
+        <div class="fgrp" style="flex:1;min-width:100px"><label>親（Parent）</label><select id="rel-p"></select></div>
+        <div style="font-size:16px;color:#7B4F2E;padding-bottom:2px;font-weight:bold">→</div>
+        <div class="fgrp" style="flex:1;min-width:100px"><label>子（Child）</label><select id="rel-c"></select></div>
+        <button class="btn btn-pr btn-xs" id="btn-addrel" onclick="addRel()"><i class="ri-add-line"></i> 追加</button>
+      </div>
+    </div>
+    <div id="rtc-s" style="display:none">
+      <div class="snote">婚姻関係（配偶者）を設定します。ツリー上に破線ハート線で表示されます。</div>
+      <div id="rsl" style="margin-bottom:9px"></div>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:9px;background:#F5EAD7;border-radius:5px;border:1px solid #DEC6A0">
+        <div class="fgrp" style="flex:1;min-width:100px"><label>配偶者Ａ</label><select id="sp-a"></select></div>
+        <div style="font-size:16px;color:#A32D2D;padding-bottom:2px">♡</div>
+        <div class="fgrp" style="flex:1;min-width:100px"><label>配偶者Ｂ</label><select id="sp-b"></select></div>
+        <button class="btn btn-pr btn-xs" id="btn-addsp" onclick="addSpouse()"><i class="ri-add-line"></i> 追加</button>
+      </div>
+    </div>
+    <div style="margin-top:13px;display:flex;gap:5px;flex-wrap:wrap">
+      <button class="btn btn-sc" id="btn-relok" onclick="clsMo('relmo');drawTreeWrap()"><i class="ri-check-line"></i> 確定してツリー更新</button>
+      <button class="btn" onclick="clsMo('relmo')">閉じる</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="toast"></div>
+</div><!-- wrap -->
+
+<script>
+var GUIDES = {
+  personal: {title:'個人カード 使い方',items:[
+    '「新規追加」ボタンからメンバーを登録します。氏名・性別・続柄・生年月日を入力すると和暦・数え年齢が自動計算されます。',
+    '連絡先情報として電話番号・携帯番号・メールアドレス・住所を登録できます（住所録機能と連携します）。',
+    '故人の場合は没年月日を入力してください。享年・没後年数が自動表示されます。',
+    '複数の家族カードに所属できます（結婚前後の家族など）。チェックボックスで複数選択してください。',
+    '備考欄に学歴・職歴・エピソードなどを入力すると「備考トピック」機能で検索・集計できます。'
+  ]},
+  family: {title:'家族カード 使い方',items:[
+    '「新規家族カード」でカード名・種別（原戸籍／婚姻／離婚後／再婚）・カラーを設定します。',
+    '家紋を画像アップロードまたは候補一覧から選択できます。SVGダウンロードも可能です。',
+    '個人カードの「所属する家族カード」で複数のカードに所属させられます。'
+  ]},
+  search: {title:'検索・集計 使い方',items:[
+    '【時間軸】年範囲を指定して全員の年齢表を作成。西暦・和暦列は固定表示されます。',
+    '【家族軸】家族カードを選択＋フリーワード検索＋フィルターでメンバーを絞り込めます。',
+    '【年代別集計】各年代（10代・20代…）に何人いるかを棒グラフで集計します。',
+    '【住所録】住所・連絡先を登録したメンバーの住所録を作成。PDF印刷できます。',
+    '【備考トピック】備考欄のキーワードを抽出してクリックで該当メンバーを表示します。'
+  ]},
+  relation: {title:'家系図 使い方',items:[
+    '枠をクリックすると編集パネルが開き、名前・続柄・生没年の修正や、子・配偶者・親の追加がその場でできます。',
+    '世代ごとに自動整列されます（①祖父母→②父母→③子→④孫）。兄弟は生年順で、パネルの◀▶ボタンで並び替えできます。',
+    '枠はドラッグで自由に動かせます（位置は保存されます）。関係線をクリックすると、その関係を削除できます。',
+    '「関係を設定」ボタンでも親子・婚姻の追加・削除ができます。'
+  ]},
+  settings: {title:'設定 使い方',items:[
+    '【和暦設定】元号名・開始西暦年月日を入力して追加できます（新元号にも対応）。',
+    '【家族カード管理】既存カードの編集・色変更・家紋変更が可能です。'
+  ]},
+  data: {title:'データ管理 使い方',items:[
+    '【エクスポート】家族カード単位または全データをJSONファイルとして保存できます。',
+    '【インポート】保存したJSONを読み込んでデータを復元できます。別端末への移行にも使えます。',
+    'インポート時は現在のデータが上書きされます。事前にエクスポートでバックアップを推奨します。'
+  ]}
+};
+
+var KAMON = [
+  {id:'maruni-chou',name:'丸に蝶',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><ellipse cx="30" cy="35" rx="11" ry="7" fill="none" stroke="#5C3720" stroke-width="1.8" transform="rotate(-20,30,35)"/><ellipse cx="50" cy="35" rx="11" ry="7" fill="none" stroke="#5C3720" stroke-width="1.8" transform="rotate(20,50,35)"/><ellipse cx="30" cy="46" rx="8" ry="5" fill="none" stroke="#5C3720" stroke-width="1.5" transform="rotate(15,30,46)"/><ellipse cx="50" cy="46" rx="8" ry="5" fill="none" stroke="#5C3720" stroke-width="1.5" transform="rotate(-15,50,46)"/><line x1="40" y1="30" x2="40" y2="55" stroke="#5C3720" stroke-width="1.5"/>'},
+  {id:'mitsu-tomoe',name:'三つ巴',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><path d="M40,22 A9,9 0 0,1 40,40 A5,5 0 0,0 32,47 A18,18 0 0,1 22,33 A9,9 0 0,1 40,22Z" fill="#5C3720"/><path d="M40,22 A18,18 0 0,1 58,33 A9,9 0 0,1 49,40 A5,5 0 0,0 48,48 A18,18 0 0,1 32,47 A5,5 0 0,0 40,40 A9,9 0 0,1 40,22Z" fill="#5C3720"/>'},
+  {id:'kiku16',name:'十六菊',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><circle cx="40" cy="40" r="7" fill="#5C3720"/>'+Array.from({length:16},function(_,i){var a=i*22.5*Math.PI/180;return '<ellipse cx="'+(40+19*Math.cos(a)).toFixed(1)+'" cy="'+(40+19*Math.sin(a)).toFixed(1)+'" rx="5" ry="3" fill="#5C3720" transform="rotate('+(i*22.5)+','+(40+19*Math.cos(a)).toFixed(1)+','+(40+19*Math.sin(a)).toFixed(1)+')">';}).join('')},
+  {id:'yotsume',name:'四つ目結',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><rect x="18" y="18" width="18" height="18" rx="2" fill="none" stroke="#5C3720" stroke-width="2.5"/><rect x="44" y="18" width="18" height="18" rx="2" fill="none" stroke="#5C3720" stroke-width="2.5"/><rect x="18" y="44" width="18" height="18" rx="2" fill="none" stroke="#5C3720" stroke-width="2.5"/><rect x="44" y="44" width="18" height="18" rx="2" fill="none" stroke="#5C3720" stroke-width="2.5"/>'},
+  {id:'katabami',name:'片喰',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><circle cx="40" cy="28" r="10" fill="#5C3720"/><circle cx="29" cy="46" r="10" fill="#5C3720"/><circle cx="51" cy="46" r="10" fill="#5C3720"/><circle cx="40" cy="28" r="5" fill="#F5EAD7"/><circle cx="29" cy="46" r="5" fill="#F5EAD7"/><circle cx="51" cy="46" r="5" fill="#F5EAD7"/>'},
+  {id:'aoi',name:'三つ葵',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><path d="M40,56 L40,36" stroke="#5C3720" stroke-width="2"/><path d="M40,28 C33,28 24,22 24,18 C28,14 38,18 40,26 C42,18 52,14 56,18 C56,22 47,28 40,28Z" fill="#5C3720"/><path d="M40,40 C33,40 22,34 22,30 C26,26 36,30 40,38 C44,30 54,26 58,30 C58,34 47,40 40,40Z" fill="#5C3720"/>'},
+  {id:'ken',name:'丸に剣',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><rect x="37" y="14" width="6" height="42" rx="3" fill="#5C3720"/><rect x="28" y="46" width="24" height="5" rx="2" fill="#5C3720"/>'},
+  {id:'fuji',name:'藤紋',svg:'<circle cx="40" cy="40" r="35" fill="none" stroke="#5C3720" stroke-width="2"/><path d="M40,18 C30,18 22,26 22,35 C22,42 40,40 40,40 C40,40 58,42 58,35 C58,26 50,18 40,18Z" fill="none" stroke="#5C3720" stroke-width="2"/><path d="M30,40 C22,40 18,48 22,54 C26,60 34,60 40,56 C46,60 54,60 58,54 C62,48 58,40 50,40" fill="none" stroke="#5C3720" stroke-width="2"/><line x1="40" y1="18" x2="40" y2="58" stroke="#5C3720" stroke-width="1.5"/>'}
+];
+
+var TY = new Date().getFullYear();
+var S = {
+  persons:[], familyCards:[], relations:[], spouses:[],
+  wareki:[
+    {name:'明治',year:1868,month:1,day:1},{name:'大正',year:1912,month:7,day:30},
+    {name:'昭和',year:1926,month:12,day:25},{name:'平成',year:1989,month:1,day:8},
+    {name:'令和',year:2019,month:5,day:1}
+  ],
+  editPid:null,editFcid:null,tmpImg:null,tmpKamon:null,pFilter:'all',activeFcId:null
+};
+
+function sv(){try{localStorage.setItem('kzk_v7',JSON.stringify(S));}catch(e){}}
+function ld(){
+  var raw=localStorage.getItem('kzk_v7')||localStorage.getItem('kzk_v6')||localStorage.getItem('kzk_v5')||localStorage.getItem('kzk_v4')||localStorage.getItem('kzk_v3');
+  if(raw){try{
+    var p=JSON.parse(raw);Object.assign(S,p);S.tmpImg=null;S.tmpKamon=null;
+    if(!S.relations)S.relations=[];if(!S.spouses)S.spouses=[];
+    S.persons.forEach(function(p){
+      if(p.familyCardId&&!p.familyCardIds){p.familyCardIds=[p.familyCardId];delete p.familyCardId;}
+      if(!p.familyCardIds)p.familyCardIds=[];
+    });
+  }catch(e){}}
+  if(!S.familyCards||!S.familyCards.length){S.familyCards=[{id:'fc1',name:'家族',type:'original',color:'#7B4F2E',memo:'',kamon:null}];sv();}
+}
+function uid(){return 'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+
+/* ②ローディング制御 */
+function showLoading(msg){
+  document.getElementById('loading-msg').textContent=msg||'処理中...';
+  document.getElementById('loading-overlay').classList.add('show');
+}
+function hideLoading(){document.getElementById('loading-overlay').classList.remove('show');}
+function withLoading(msg,fn){
+  showLoading(msg);
+  setTimeout(function(){try{fn();}finally{hideLoading();}},60);
+}
+/* 共通PDF印刷関数 */
+function doPrint(html,loadMsg){
+  showLoading(loadMsg||'印刷準備中...');
+  setTimeout(function(){
+    var pz=document.getElementById('pzone');
+    pz.innerHTML=html;
+    pz.style.display='block';
+    hideLoading();
+    setTimeout(function(){
+      window.print();
+      setTimeout(function(){
+        pz.style.display='none';
+        pz.innerHTML='';
+      },800);
+    },150);
+  },120);
+}
+/* ページコンテンツをそのまま印刷（個人・家族・家系図） */
+function printPage(title){
+  var activePage=document.querySelector('.page.on');
+  if(!activePage){alert('表示中のページがありません');return;}
+  var html='<div class="print-title">'+title+'</div>'+
+    '<div class="print-note">印刷日：'+new Date().toLocaleDateString('ja-JP')+'</div>'+
+    '<div>'+activePage.innerHTML+'</div>';
+  doPrint(html,'印刷準備中...');
+}
+/* 年代別集計印刷 */
+function printEra(){
+  var el=document.getElementById('era-result');
+  if(!el||!el.innerHTML.trim()){alert('先に「集計」ボタンを押してください');return;}
+  doPrint(
+    '<div class="print-title">年代別集計</div>'+
+    '<div class="print-note">印刷日：'+new Date().toLocaleDateString('ja-JP')+'</div>'+
+    el.innerHTML,
+    '印刷準備中...'
+  );
+}
+
+function wk(y,m,d){
+  if(!y)return'';
+  var eras=S.wareki.slice().sort(function(a,b){return b.year-a.year;});
+  for(var i=0;i<eras.length;i++){
+    var e=eras[i];
+    if(y>e.year||(y===e.year&&(m||1)>=(e.month||1))){
+      var yn=y-e.year+1;
+      return e.name+(yn===1?'元':yn)+'年'+(m?m+'月':'')+(d?d+'日':'');
+    }
+  }
+  return y+'年';
+}
+function wkS(y){
+  if(!y)return'';
+  var eras=S.wareki.slice().sort(function(a,b){return b.year-a.year;});
+  for(var i=0;i<eras.length;i++){if(y>=eras[i].year){var yn=y-eras[i].year+1;return eras[i].name+(yn===1?'元':yn);}}
+  return String(y);
+}
+function kage(by,dy){if(!by)return null;return(dy||TY)-by+1;}
+function daft(dy){if(!dy)return null;return TY-dy;}
+
+function gp(id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
+  document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
+  document.getElementById('page-'+id).classList.add('on');
+  document.getElementById('nav-'+id).classList.add('on');
+  if(id==='family')rndrFam();
+  if(id==='search')initSrch();
+  if(id==='relation')initRelPage();
+  if(id==='settings')rndrSets();
+  if(id==='data')rndrData();
+}
+function toggleGuide(key){
+  var el=document.getElementById('guide-'+key);
+  if(el.style.display==='none'){
+    var g=GUIDES[key];
+    el.innerHTML='<h4>'+g.title+'</h4><ul>'+g.items.map(function(i){return'<li>'+i+'</li>';}).join('')+'</ul>';
+    el.style.display='block';
+  }else el.style.display='none';
+}
+function showToast(m){
+  var t=document.getElementById('toast');t.textContent=m;t.style.transform='translateX(0)';
+  setTimeout(function(){t.style.transform='translateX(220%)';},2400);
+}
+function clsMo(id){document.getElementById(id).classList.remove('open');}
+
+function fp(f){S.pFilter=f;rndrPg();}
+function isHH(p){
+  if(p.deathYear||p.type==='pet')return false;
+  var ids=p.familyCardIds||[];if(!ids.length)return false;
+  var sm=S.persons.filter(function(x){return x.familyCardIds&&x.familyCardIds.indexOf(ids[0])>=0&&!x.deathYear&&x.type!=='pet';});
+  if(!sm.length)return false;
+  return sm.reduce(function(a,b){return(a.birthYear||9999)<(b.birthYear||9999)?a:b;}).id===p.id;
+}
+
+function rndrPg(){
+  var g=document.getElementById('pgrid');
+  var ps=S.persons.filter(function(p){
+    if(S.pFilter==='alive')return!p.deathYear&&p.type!=='pet';
+    if(S.pFilter==='dec')return!!p.deathYear;
+    if(S.pFilter==='pet')return p.type==='pet';
+    return true;
+  });
+  if(!ps.length){
+    g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:28px;color:#AAA;background:#FFF;border-radius:8px;border:1px solid #DDD"><i class="ri-user-add-line" style="font-size:32px;display:block;margin-bottom:7px"></i>まだ登録がありません。「新規追加」からメンバーを登録してください。</div>';
+    return;
+  }
+  g.innerHTML=ps.map(function(p){
+    var age=kage(p.birthYear,p.deathYear),da=daft(p.deathYear),dec=!!p.deathYear;
+    var hh=isHH(p);
+    var avBg=p.type==='pet'?'#E6F4EA':p.gender==='male'?'#E8F0FD':'#FCE8F0';
+    var avCls=p.type==='pet'?'pt':p.gender==='male'?'m':'f';
+    var avHTML=p.image?'<img src="'+p.image+'" style="width:100%;height:100%;object-fit:cover">':'<i class="'+(p.type==='pet'?'ri-footprint-line':'ri-user-3-line')+'" style="font-size:18px;color:#AAA"></i>';
+    var fcNames=(p.familyCardIds||[]).map(function(id){var fc=S.familyCards.find(function(f){return f.id===id;});return fc?'<span class="fcbadge" style="background:'+fc.color+'">'+fc.name+'</span>':'';}).join('');
+    var contactInfo='';
+    if(p.tel||p.mobile||p.mail){
+      contactInfo='<div style="margin-top:5px;font-size:10px;color:#666;display:flex;gap:6px;flex-wrap:wrap">';
+      if(p.tel)contactInfo+='<span><i class="ri-phone-line"></i> '+p.tel+'</span>';
+      if(p.mobile)contactInfo+='<span><i class="ri-smartphone-line"></i> '+p.mobile+'</span>';
+      if(p.mail)contactInfo+='<span><i class="ri-mail-line"></i> '+p.mail+'</span>';
+      contactInfo+='</div>';
+    }
+    return'<div class="pc'+(dec?' dec':'')+(p.type==='pet'?' pet':'')+'" onclick="opnEdit(\''+p.id+'\')">'+(hh?'<div class="hhbadge">世帯主</div>':'')+'<div class="pc-top"><div class="pc-av '+avCls+'" style="background:'+avBg+'">'+avHTML+'</div><div><div class="pc-name'+(dec?' dec':'')+'">'+p.name+'</div>'+(p.kana?'<div class="pc-kana">'+p.kana+'</div>':'')+'<span class="pc-badge '+(dec?'bd':p.type==='pet'?'bp':'ba')+'">'+(dec?'故人':p.type==='pet'?'ペット':'存命')+'</span></div></div><div class="pc-grid"><span class="pl">続柄</span><span class="pv'+(dec?' dec':'')+'">'+((p.relation||p.petType)||'―')+'</span><span class="pl">生年月日</span><span class="pv'+(dec?' dec':'')+'">'+((p.birthYear?p.birthYear+'/'+p.birthMonth+'/'+p.birthDay:'―'))+'</span><span class="pl">和暦</span><span class="pv'+(dec?' dec':'')+'">'+((wk(p.birthYear,p.birthMonth,p.birthDay))||'―')+'</span>'+(dec?'<span class="pl">没年月日</span><span class="pv dec">'+p.deathYear+'/'+(p.deathMonth||'')+'/'+(p.deathDay||'')+'</span>':'')+'<span class="pl">'+(dec?'享年':'年齢')+'</span><span class="pv'+(dec?' dec':'')+'">'+((age?age+'歳':'―'))+'</span>'+(dec&&da!==null?'<span class="pl">没後</span><span class="pv dec">'+da+'年</span>':'')+'</div>'+contactInfo+(fcNames?'<div class="fcbadges">'+fcNames+'</div>':'')+'</div>';
+  }).join('');
+}
+
+function opn(){S.editPid=null;S.tmpImg=null;document.getElementById('pmo-t').textContent='個人カード 新規登録';document.getElementById('bdel').style.display='none';clrPf();buildFcChk([]);document.getElementById('pmo').classList.add('open');}
+function opnEdit(id){
+  var p=S.persons.find(function(x){return x.id===id;});if(!p)return;
+  S.editPid=id;S.tmpImg=null;
+  document.getElementById('pmo-t').textContent='個人カード 編集';
+  document.getElementById('bdel').style.display='';
+  var map={fn:'name',fk:'kana',frel:'relation',fpet:'petType',fby:'birthYear',fbm:'birthMonth',fbd:'birthDay',fdy:'deathYear',fdm:'deathMonth',fdd:'deathDay',fmemo:'memo',ftel:'tel',fmobile:'mobile',fmail:'mail',fzip:'zip',faddr:'addr'};
+  Object.keys(map).forEach(function(eid){var el=document.getElementById(eid);if(el)el.value=p[map[eid]]||'';});
+  document.getElementById('fgn').value=p.gender||'male';
+  document.getElementById('ftype').value=p.type||'human';
+  var avEl=document.getElementById('avp');
+  avEl.innerHTML=p.image?'<img src="'+p.image+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<i class="ri-user-3-line" style="font-size:28px;color:#AAA"></i>';
+  buildFcChk(p.familyCardIds||[]);onTC();calc();document.getElementById('pmo').classList.add('open');
+}
+function buildFcChk(selected){
+  var wrap=document.getElementById('fc-chk-wrap');
+  if(!S.familyCards.length){wrap.innerHTML='<span style="font-size:11px;color:#AAA">先に家族カードを作成してください</span>';return;}
+  wrap.innerHTML=S.familyCards.map(function(fc){
+    var chk=selected.indexOf(fc.id)>=0;
+    return'<label style="display:flex;align-items:center;gap:3px;font-size:12px;cursor:pointer;padding:3px 8px;border:1px solid '+fc.color+';border-radius:12px;background:'+(chk?fc.color:'#FFF')+';color:'+(chk?'#FFF':fc.color)+'"><input type="checkbox" class="fc-cb" value="'+fc.id+'" '+(chk?'checked':'')+' style="width:auto;padding:0;margin:0"> '+fc.name+'</label>';
+  }).join('');
+  wrap.querySelectorAll('.fc-cb').forEach(function(cb){
+    cb.addEventListener('change',function(){
+      wrap.querySelectorAll('.fc-cb').forEach(function(c){
+        var lbl=c.parentElement;var fc=S.familyCards.find(function(f){return f.id===c.value;});if(!fc)return;
+        lbl.style.background=c.checked?fc.color:'#FFF';lbl.style.color=c.checked?'#FFF':fc.color;
+      });
+    });
+  });
+}
+function getCheckedFcIds(){return[].slice.call(document.querySelectorAll('.fc-cb:checked')).map(function(c){return c.value;});}
+function clrPf(){
+  ['fn','fk','frel','fpet','fby','fbm','fbd','fdy','fdm','fdd','fmemo','ftel','fmobile','fmail','fzip','faddr'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('fgn').value='male';document.getElementById('ftype').value='human';
+  document.getElementById('fbw').textContent='';document.getElementById('fdw').textContent='';
+  document.getElementById('cage').textContent='―';document.getElementById('cbnen').textContent='―';document.getElementById('cdaft').textContent='―';
+  document.getElementById('avp').innerHTML='<i class="ri-user-3-line" style="font-size:28px;color:#AAA"></i>';
+  onTC();
+}
+function onTC(){var t=document.getElementById('ftype').value;document.getElementById('frelg').style.display=t==='pet'?'none':'';document.getElementById('fpetg').style.display=t==='pet'?'':'none';}
+function prvImg(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){S.tmpImg=ev.target.result;document.getElementById('avp').innerHTML='<img src="'+ev.target.result+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';};r.readAsDataURL(f);}
+function calc(){
+  var by=parseInt(document.getElementById('fby').value)||null,bm=parseInt(document.getElementById('fbm').value)||null,bd=parseInt(document.getElementById('fbd').value)||null;
+  var dy=parseInt(document.getElementById('fdy').value)||null,dm=parseInt(document.getElementById('fdm').value)||null,dd=parseInt(document.getElementById('fdd').value)||null;
+  document.getElementById('fbw').textContent=by?wk(by,bm,bd):'';
+  document.getElementById('fdw').textContent=dy?wk(dy,dm,dd):'';
+  var age=kage(by,dy);document.getElementById('cage').textContent=age?age+'歳':'―';
+  document.getElementById('cbnen').textContent=by?(TY-by+1)+'年目':'―';
+  document.getElementById('cdaft').textContent=daft(dy)!==null?daft(dy)+'年':'―';
+}
+function saveP(){
+  var name=document.getElementById('fn').value.trim();if(!name){alert('氏名は必須です');return;}
+  var fcIds=getCheckedFcIds();
+  var oldP=S.editPid?S.persons.find(function(x){return x.id===S.editPid;}):null;
+  var p={id:S.editPid||uid(),name:name,kana:document.getElementById('fk').value.trim(),
+    gender:document.getElementById('fgn').value,type:document.getElementById('ftype').value,
+    relation:document.getElementById('frel').value.trim(),petType:document.getElementById('fpet').value.trim(),
+    familyCardIds:fcIds,
+    birthYear:parseInt(document.getElementById('fby').value)||null,birthMonth:parseInt(document.getElementById('fbm').value)||null,birthDay:parseInt(document.getElementById('fbd').value)||null,
+    deathYear:parseInt(document.getElementById('fdy').value)||null,deathMonth:parseInt(document.getElementById('fdm').value)||null,deathDay:parseInt(document.getElementById('fdd').value)||null,
+    memo:document.getElementById('fmemo').value.trim(),
+    tel:document.getElementById('ftel').value.trim(),mobile:document.getElementById('fmobile').value.trim(),
+    mail:document.getElementById('fmail').value.trim(),zip:document.getElementById('fzip').value.trim(),
+    addr:document.getElementById('faddr').value.trim(),
+    image:S.tmpImg||(oldP?oldP.image:null),ox:oldP?oldP.ox:undefined,oy:oldP?oldP.oy:undefined,ord:oldP?oldP.ord:undefined};
+  withLoading('保存中...',function(){
+    if(S.editPid){var i=S.persons.findIndex(function(x){return x.id===S.editPid;});S.persons[i]=p;}else S.persons.push(p);
+    sv();rndrPg();clsMo('pmo');showToast(S.editPid?'更新しました':'登録しました');
+  });
+}
+function delP(){
+  if(!S.editPid||!confirm('この個人カードを削除しますか？'))return;
+  withLoading('削除中...',function(){
+    S.persons=S.persons.filter(function(p){return p.id!==S.editPid;});
+    S.relations=S.relations.filter(function(r){return r.parentId!==S.editPid&&r.childId!==S.editPid;});
+    S.spouses=S.spouses.filter(function(s){return s.aId!==S.editPid&&s.bId!==S.editPid;});
+    sv();rndrPg();clsMo('pmo');showToast('削除しました');
+  });
+}
+
+var afcId=null,showPetF=true;
+function togPet(){showPetF=!showPetF;rndrFam();}
+function tlbl(t){return{original:'原戸籍',marriage:'婚姻',divorce:'離婚後',remarriage:'再婚'}[t]||t;}
+function rndrFam(){
+  if(!S.familyCards.length){document.getElementById('fcard-area').innerHTML='<div class="card">家族カードがありません。「新規家族カード」から作成してください。</div>';return;}
+  if(!afcId)afcId=S.familyCards[0].id;
+  document.getElementById('ftabs').innerHTML=S.familyCards.map(function(fc){var active=afcId===fc.id;return'<button class="btn btn-xs" onclick="setAfc(\''+fc.id+'\')" style="border-color:'+fc.color+';color:'+(active?'#FFF':fc.color)+';background:'+(active?fc.color:'#FFF')+'">'+fc.name+'</button>';}).join('');
+  var fc=S.familyCards.find(function(f){return f.id===afcId;});if(!fc)return;
+  var mems=S.persons.filter(function(p){return p.familyCardIds&&p.familyCardIds.indexOf(afcId)>=0;});
+  if(!showPetF)mems=mems.filter(function(p){return p.type!=='pet';});
+  var area=document.getElementById('fcard-area');
+  var kamonHTML='';
+  if(fc.kamon){if(fc.kamon.type==='svg'){kamonHTML='<div style="display:inline-block;width:52px;height:52px;border-radius:50%;border:2px solid '+fc.color+';background:#FFF;padding:4px;vertical-align:middle;margin-right:10px"><svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'+fc.kamon.data+'</svg></div>';}else{kamonHTML='<div style="display:inline-block;width:52px;height:52px;border-radius:50%;border:2px solid '+fc.color+';overflow:hidden;vertical-align:middle;margin-right:10px"><img src="'+fc.kamon.data+'" style="width:100%;height:100%;object-fit:contain"></div>';}}
+  if(!mems.length){area.innerHTML='<div class="card" style="border-left:3px solid '+fc.color+';border-radius:0 8px 8px 0"><div style="display:flex;align-items:center;margin-bottom:8px">'+kamonHTML+'<span style="font-size:14px;font-weight:bold;color:'+fc.color+'">'+fc.name+'</span> <span style="font-size:11px;color:#888">'+tlbl(fc.type)+'</span></div><p style="color:#888;font-size:12px">メンバーがいません。個人カードで「所属する家族カード」にこのカードを設定してください。</p></div>';return;}
+  var sorted=mems.slice().sort(function(a,b){return(a.birthYear||9999)-(b.birthYear||9999);});
+  var gens=[],cg=[],ly=null;
+  sorted.forEach(function(p){var y=p.birthYear||9999;if(ly===null||y-ly<30)cg.push(p);else{gens.push(cg);cg=[p];}ly=y;});
+  if(cg.length)gens.push(cg);
+  var rows=gens.map(function(gen,gi){
+    var nodes=gen.map(function(p){
+      var age=kage(p.birthYear,p.deathYear),dec=!!p.deathYear,hh=isHH(p);
+      var avBg=p.type==='pet'?'#E6F4EA':p.gender==='male'?'#E8F0FD':'#FCE8F0';
+      var avHTML=p.image?'<img src="'+p.image+'" style="width:26px;height:26px;object-fit:cover;border-radius:50%;display:block;margin:0 auto 3px">':'';
+      return'<div onclick="opnEdit(\''+p.id+'\')" style="display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:76px"><div style="border:'+(hh?'2px solid '+fc.color:'1px solid #D8C9B0')+';border-radius:7px;padding:7px 9px;text-align:center;background:'+(dec?'#F5F5F5':p.type==='pet'?'#EFF8F1':'#FFF')+';min-width:70px">'+avHTML+'<div style="font-size:12px;font-weight:bold;color:'+(dec?'#999':'#2C1810')+'">'+p.name+'</div><div style="font-size:10px;color:#999">'+((p.type==='pet'?(p.petType||''):(p.relation||'')))+'</div><div style="font-size:11px;color:#AAA">'+(age?age+'歳':'')+'</div></div></div>';
+    }).join('<div style="display:flex;align-items:center;width:14px"><div style="width:100%;height:1px;background:#DDD"></div></div>');
+    return'<div style="display:flex;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:0;margin-bottom:4px">'+nodes+'</div>'+(gi<gens.length-1?'<div style="display:flex;justify-content:center;margin-bottom:4px"><div style="width:1px;height:18px;background:#DDD"></div></div>':'');
+  }).join('');
+  area.innerHTML='<div class="card" style="border-left:3px solid '+fc.color+';border-radius:0 8px 8px 0"><div style="display:flex;align-items:center;margin-bottom:8px">'+kamonHTML+'<div><span style="font-size:14px;font-weight:bold;color:'+fc.color+'">'+fc.name+'</span> <span style="font-size:11px;color:#888">'+tlbl(fc.type)+'</span>'+(fc.memo?'<div style="font-size:11px;color:#888">'+fc.memo+'</div>':'')+'</div></div><div style="overflow:auto">'+rows+'</div></div>';
+}
+function setAfc(id){afcId=id;rndrFam();}
+
+function opnfc(){
+  S.editFcid=null;S.tmpKamon=null;
+  document.getElementById('fcmo-t').textContent='家族カード 新規作成';
+  ['fcn','fcm'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('fctype').value='original';document.getElementById('fcc').value='#7B4F2E';
+  document.getElementById('kamon-preview').style.display='none';
+  document.getElementById('kamon-picker').style.display='none';
+  document.getElementById('kamon-clear-btn').style.display='none';
+  document.getElementById('fcmo').classList.add('open');renderKamonGrid();
+}
+function saveFc(){
+  var name=document.getElementById('fcn').value.trim();if(!name){alert('カード名は必須です');return;}
+  var kamon=S.tmpKamon;
+  if(!kamon&&S.editFcid){var ofc=S.familyCards.find(function(f){return f.id===S.editFcid;});if(ofc)kamon=ofc.kamon;}
+  var fc={id:S.editFcid||uid(),name:name,type:document.getElementById('fctype').value,color:document.getElementById('fcc').value,memo:document.getElementById('fcm').value.trim(),kamon:kamon||null};
+  withLoading('保存中...',function(){
+    if(S.editFcid){var i=S.familyCards.findIndex(function(f){return f.id===S.editFcid;});S.familyCards[i]=fc;}else S.familyCards.push(fc);
+    sv();clsMo('fcmo');rndrSets();showToast('保存しました');
+  });
+}
+function editFc(id){
+  var fc=S.familyCards.find(function(f){return f.id===id;});if(!fc)return;
+  S.editFcid=id;S.tmpKamon=null;
+  document.getElementById('fcmo-t').textContent='家族カード 編集';
+  document.getElementById('fcn').value=fc.name;document.getElementById('fctype').value=fc.type;document.getElementById('fcc').value=fc.color;document.getElementById('fcm').value=fc.memo||'';
+  var kprev=document.getElementById('kamon-preview'),kpinn=document.getElementById('kamon-preview-inner'),kplbl=document.getElementById('kamon-preview-label');
+  if(fc.kamon){kprev.style.display='block';document.getElementById('kamon-clear-btn').style.display='';if(fc.kamon.type==='svg'){kpinn.innerHTML='<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" style="width:52px;height:52px;padding:2px">'+fc.kamon.data+'</svg>';kplbl.textContent=fc.kamon.name||'家紋';}else{kpinn.innerHTML='<img src="'+fc.kamon.data+'" style="width:52px;height:52px;object-fit:contain">';kplbl.textContent='カスタム画像';}}else{kprev.style.display='none';document.getElementById('kamon-clear-btn').style.display='none';}
+  document.getElementById('kamon-picker').style.display='none';renderKamonGrid();document.getElementById('fcmo').classList.add('open');
+}
+function renderKamonGrid(){
+  var g=document.getElementById('kamon-grid');
+  g.innerHTML=KAMON.map(function(k){return'<div class="kamon-item" id="ki-'+k.id+'" onclick="selectKamon(\''+k.id+'\')"><svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" width="56" height="56">'+k.svg+'</svg><span>'+k.name+'</span><button onclick="event.stopPropagation();dlKamon(\''+k.id+'\')" style="font-size:10px;margin-top:3px;padding:2px 6px;border:1px solid #CCC;border-radius:3px;background:#FFF;cursor:pointer;display:block;width:100%">DL</button></div>';}).join('');
+}
+function toggleKamonPicker(){var p=document.getElementById('kamon-picker');p.style.display=p.style.display==='none'?'block':'none';}
+function selectKamon(id){
+  var k=KAMON.find(function(x){return x.id===id;});if(!k)return;
+  S.tmpKamon={type:'svg',data:k.svg,name:k.name};
+  var kprev=document.getElementById('kamon-preview'),kpinn=document.getElementById('kamon-preview-inner'),kplbl=document.getElementById('kamon-preview-label');
+  kprev.style.display='block';kpinn.innerHTML='<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" style="width:52px;height:52px;padding:2px">'+k.svg+'</svg>';kplbl.textContent=k.name;
+  document.getElementById('kamon-clear-btn').style.display='';
+  document.querySelectorAll('.kamon-item').forEach(function(el){el.classList.remove('sel');});var ki=document.getElementById('ki-'+id);if(ki)ki.classList.add('sel');
+  showToast(k.name+' を選択しました');
+}
+function kamonImgUp(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){S.tmpKamon={type:'img',data:ev.target.result};var kprev=document.getElementById('kamon-preview'),kpinn=document.getElementById('kamon-preview-inner'),kplbl=document.getElementById('kamon-preview-label');kprev.style.display='block';kpinn.innerHTML='<img src="'+ev.target.result+'" style="width:52px;height:52px;object-fit:contain">';kplbl.textContent='カスタム画像';document.getElementById('kamon-clear-btn').style.display='';};r.readAsDataURL(f);}
+function clearKamon(){S.tmpKamon=null;if(S.editFcid){var fc=S.familyCards.find(function(f){return f.id===S.editFcid;});if(fc)fc.kamon=null;}document.getElementById('kamon-preview').style.display='none';document.getElementById('kamon-clear-btn').style.display='none';document.querySelectorAll('.kamon-item').forEach(function(el){el.classList.remove('sel');});}
+function dlKamon(id){var k=KAMON.find(function(x){return x.id===id;});if(!k)return;var svgStr='<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" width="200" height="200">'+k.svg+'</svg>';var blob=new Blob([svgStr],{type:'image/svg+xml'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=k.id+'.svg';a.click();showToast(k.name+' をダウンロードしました');}
+
+/* 家系図 */
+function initRelPage(){var sel=document.getElementById('rel-fc-sel');sel.innerHTML=S.familyCards.map(function(f){return'<option value="'+f.id+'">'+f.name+'</option>';}).join('');drawTree();}
+function drawTreeWrap(){withLoading('家系図を描画中...',function(){drawTree();});}
+/* 家系図（世代レイアウト＋クリック編集・ドラッグ対応） */
+var TSEL=null,TNODE={},TNW=112,TNH=78;
+function treeEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function treeRelPath(p,c){var px=p.x+TNW/2,py=p.y+TNH,cx=c.x+TNW/2,cy=c.y,my=(py+cy)/2;return 'M'+px+','+py+'V'+my+'H'+cx+'V'+cy;}
+function drawTree(){
+  var fcId=document.getElementById('rel-fc-sel').value,showPet=document.getElementById('rel-pet').checked;
+  var con=document.getElementById('tree-svg');
+  var fc=S.familyCards.find(function(f){return f.id===fcId;});
+  if(!fc){con.innerHTML='<div style="padding:20px;text-align:center;color:#AAA">家族カードを選択してください</div>';treePanelSync();return;}
+  var members=S.persons.filter(function(p){return p.familyCardIds&&p.familyCardIds.indexOf(fcId)>=0;});
+  if(!showPet)members=members.filter(function(p){return p.type!=='pet';});
+  if(!members.length){con.innerHTML='<div style="padding:20px;text-align:center;color:#AAA">このカードにはメンバーがいません</div>';treePanelSync();return;}
+  var byId={};members.forEach(function(m){byId[m.id]=m;});
+  if(TSEL&&!byId[TSEL])TSEL=null;
+  var mids=new Set(members.map(function(m){return m.id;}));
+  var rels=S.relations.filter(function(r){return mids.has(r.parentId)&&mids.has(r.childId);});
+  var spouses=S.spouses.filter(function(s){return mids.has(s.aId)&&mids.has(s.bId);});
+  var parentsOf={},childrenOf={};
+  members.forEach(function(m){parentsOf[m.id]=[];childrenOf[m.id]=[];});
+  rels.forEach(function(r){childrenOf[r.parentId].push(r.childId);parentsOf[r.childId].push(r.parentId);});
+  var spouseOf={};
+  spouses.forEach(function(s){spouseOf[s.aId]=s.bId;spouseOf[s.bId]=s.aId;});
+  function sibKey(p){return p.ord!=null?p.ord:1000000+(p.birthYear||9999);}
+  function sortBySib(arr){arr.sort(function(a,b){var pa=byId[a],pb=byId[b];return sibKey(pa)-sibKey(pb)||((pa.birthYear||9999)-(pb.birthYear||9999));});}
+  var gen={};members.forEach(function(m){gen[m.id]=0;});
+  for(var it=0;it<members.length+3;it++){var chg=false;
+    rels.forEach(function(r){if(gen[r.childId]<gen[r.parentId]+1){gen[r.childId]=gen[r.parentId]+1;chg=true;}});
+    spouses.forEach(function(s){var g=Math.max(gen[s.aId],gen[s.bId]);if(gen[s.aId]!==g){gen[s.aId]=g;chg=true;}if(gen[s.bId]!==g){gen[s.bId]=g;chg=true;}});
+    if(!chg)break;}
+  var unions=[],unionByKey={},personUnion={};
+  function getUnion(ids){
+    var key=ids.slice().sort().join('|');
+    if(unionByKey[key])return unionByKey[key];
+    var u={key:key,members:ids.slice(),children:[],childSet:{}};
+    unionByKey[key]=u;unions.push(u);
+    ids.forEach(function(id){if(!personUnion[id])personUnion[id]=u;});
+    return u;
+  }
+  members.forEach(function(m){var sp=spouseOf[m.id];if(sp&&byId[sp])getUnion([m.id,sp]);else getUnion([m.id]);});
+  members.forEach(function(c){
+    var ps=parentsOf[c.id];if(!ps.length)return;
+    var u=null;
+    if(ps.length>=2){var cand=unionByKey[ps.slice().sort().join('|')];if(cand)u=cand;}
+    if(!u)u=personUnion[ps[0]];
+    if(u&&!u.childSet[c.id]){u.childSet[c.id]=1;u.children.push(c.id);}
+  });
+  unions.forEach(function(u){sortBySib(u.children);});
+  var NW=TNW,NH=TNH,HG=22,VG=58,CW=2*NW+HG;
+  var memoW={},pos={},placedU={},placedP={};
+  function unitW(u){
+    if(memoW[u.key]!=null)return memoW[u.key];
+    memoW[u.key]=0;
+    var selfW=u.members.length>1?CW:NW,kidsW=0;
+    u.children.forEach(function(cid,i){kidsW+=unitW(personUnion[cid])+(i>0?HG:0);});
+    var w=Math.max(selfW,kidsW);memoW[u.key]=w;return w;
+  }
+  function layout(u,x){
+    if(placedU[u.key])return;placedU[u.key]=1;
+    u._x=x;
+    var w=unitW(u),kidsW=0;
+    u.children.forEach(function(cid,i){kidsW+=unitW(personUnion[cid])+(i>0?HG:0);});
+    var kx=x+(w-kidsW)/2;
+    u.children.forEach(function(cid){var cu=personUnion[cid];layout(cu,kx);kx+=unitW(cu)+HG;});
+    var cx;
+    if(u.children.length){var fu=personUnion[u.children[0]],lu=personUnion[u.children[u.children.length-1]];cx=(fu._x+lu._x+unitW(lu))/2;}
+    else cx=x+w/2;
+    var g=0;u.members.forEach(function(id){if(gen[id]>g)g=gen[id];});
+    var startX=u.members.length>1?cx-CW/2:cx-NW/2;
+    u.members.forEach(function(id,i){
+      if(placedP[id])return;placedP[id]=1;
+      pos[id]={x:startX+i*(NW+HG),y:g};
+    });
+  }
+  function minBirth(u){var m=9999;u.members.forEach(function(id){var b=byId[id].birthYear||9999;if(b<m)m=b;});return m;}
+  var roots=unions.filter(function(u){return u.members.every(function(id){return !parentsOf[id].length;});});
+  roots.sort(function(a,b){return minBirth(a)-minBirth(b);});
+  var rx=20;
+  roots.forEach(function(u){layout(u,rx);rx+=unitW(u)+46;});
+  unions.forEach(function(u){if(!placedU[u.key]){layout(u,rx);rx+=unitW(u)+46;}});
+  var maxG=0,maxX=0;
+  members.forEach(function(m){if(gen[m.id]>maxG)maxG=gen[m.id];});
+  Object.keys(pos).forEach(function(id){if(pos[id].x+NW>maxX)maxX=pos[id].x+NW;});
+  var svgW=Math.max(620,maxX+24),svgH=(maxG+1)*(NH+VG)+34;
+  var nodePos={};
+  members.forEach(function(m){var p0=pos[m.id];if(!p0)return;nodePos[m.id]={x:p0.x+(m.ox||0),y:p0.y*(NH+VG)+20+(m.oy||0)};});
+  TNODE=nodePos;
+  var lines='';
+  rels.forEach(function(r){
+    var pp=nodePos[r.parentId],cp=nodePos[r.childId];if(!pp||!cp)return;
+    var d=treeRelPath(pp,cp);
+    lines+='<path class="trel" data-p="'+r.parentId+'" data-c="'+r.childId+'" d="'+d+'" fill="none" stroke="#9B8878" stroke-width="1.5"/>';
+    lines+='<polygon class="trel-arrow" data-p="'+r.parentId+'" data-c="'+r.childId+'" points="'+(cp.x+NW/2)+','+cp.y+' '+(cp.x+NW/2-5)+','+(cp.y-8)+' '+(cp.x+NW/2+5)+','+(cp.y-8)+'" fill="#9B8878"/>';
+    lines+='<path d="'+d+'" fill="none" stroke="rgba(0,0,0,0)" stroke-width="13" style="cursor:pointer" onclick="treeLineClick(event,\''+r.parentId+'\',\''+r.childId+'\')"><title>この親子関係を削除</title></path>';
+  });
+  spouses.forEach(function(s){
+    var ap=nodePos[s.aId],bp=nodePos[s.bId];if(!ap||!bp)return;
+    var L=ap.x<=bp.x?ap:bp,R=ap.x<=bp.x?bp:ap;
+    var x1=L.x+NW,y1=L.y+NH/2,x2=R.x,y2=R.y+NH/2;
+    lines+='<line class="tsp" data-a="'+s.aId+'" data-b="'+s.bId+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#C4906A" stroke-width="1.5" stroke-dasharray="5,3"/>';
+    lines+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="rgba(0,0,0,0)" stroke-width="13" style="cursor:pointer" onclick="treeSpouseClick(event,\''+s.aId+'\',\''+s.bId+'\')"><title>この婚姻関係を削除</title></line>';
+    lines+='<text x="'+((x1+x2)/2)+'" y="'+((y1+y2)/2+5)+'" text-anchor="middle" font-size="12" fill="#C4906A">♡</text>';
+  });
+  var nodes='';
+  members.forEach(function(p){
+    var pos2=nodePos[p.id];if(!pos2)return;var x=pos2.x,y=pos2.y;
+    var dec=!!p.deathYear,pet=p.type==='pet',hh=isHH(p),sel=TSEL===p.id;
+    var age=kage(p.birthYear,p.deathYear);
+    var fill=pet?'#EFF8F1':dec?'#F5F5F5':'#FFF';
+    var stroke=sel?'#A32D2D':hh?fc.color:pet?'#7BAF8A':dec?'#BBBBBB':'#D8C9B0';
+    var sw=sel?3:hh?2.5:1;
+    var tc=dec?'#999':'#2C1810',sc=dec?'#BBB':'#9B7060';
+    var nd=p.name.length>7?p.name.slice(0,6)+'…':p.name;
+    var rd=p.type==='pet'?(p.petType||'ペット'):(p.relation||'');
+    var yr=p.birthYear?(p.deathYear?p.birthYear+'〜'+p.deathYear:p.birthYear+'〜'):'';
+    nodes+='<g class="tnode" data-id="'+p.id+'" style="cursor:grab" onpointerdown="treeNodeDown(event,\''+p.id+'\')">';
+    nodes+='<rect x="'+x+'" y="'+y+'" width="'+NW+'" height="'+NH+'" rx="6" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+    if(p.image){nodes+='<clipPath id="clip'+p.id+'"><circle cx="'+(x+17)+'" cy="'+(y+NH/2)+'" r="12"/></clipPath><image href="'+p.image+'" x="'+(x+5)+'" y="'+(y+NH/2-12)+'" width="24" height="24" clip-path="url(#clip'+p.id+')" preserveAspectRatio="xMidYMid slice"/>';}
+    var tx2=p.image?x+27:x+NW/2,ta=p.image?'start':'middle';
+    nodes+='<text x="'+tx2+'" y="'+(y+19)+'" text-anchor="'+ta+'" font-size="13" font-weight="500" fill="'+tc+'" font-family="sans-serif">'+treeEsc(nd)+'</text>';
+    if(rd)nodes+='<text x="'+(x+NW/2)+'" y="'+(y+34)+'" text-anchor="middle" font-size="10" fill="'+sc+'" font-family="sans-serif">'+treeEsc(rd.slice(0,10))+'</text>';
+    if(age)nodes+='<text x="'+(x+NW/2)+'" y="'+(y+49)+'" text-anchor="middle" font-size="10" fill="'+sc+'" font-family="sans-serif">'+age+'歳'+(dec?'（享年）':'')+'</text>';
+    if(yr)nodes+='<text x="'+(x+NW/2)+'" y="'+(y+63)+'" text-anchor="middle" font-size="9" fill="'+(dec?'#CCC':'#C4906A')+'" font-family="sans-serif">'+yr+'</text>';
+    if(hh)nodes+='<text x="'+(x+NW-7)+'" y="'+(y+14)+'" text-anchor="middle" font-size="11" fill="'+fc.color+'">★</text>';
+    nodes+='</g>';
+  });
+  con.innerHTML='<svg width="'+svgW+'" height="'+svgH+'" viewBox="0 0 '+svgW+' '+svgH+'" style="display:block;min-width:'+svgW+'px">'+lines+nodes+(rels.length===0&&members.length>1?'<text x="'+(svgW/2)+'" y="'+(svgH-6)+'" text-anchor="middle" font-size="11" fill="#C4906A" font-family="sans-serif">枠を選んで「子を追加」するか、「関係を設定」で親子・婚姻を登録するとツリーが整列されます</text>':'')+'</svg>';
+  treePanelSync();
+}
+var TDRAG=null;
+function treeSvgPt(e){var svg=document.querySelector('#tree-svg svg');if(!svg)return{x:0,y:0};var r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return{x:(e.clientX-r.left)*vb.width/r.width,y:(e.clientY-r.top)*vb.height/r.height};}
+function treeNodeDown(e,id){
+  if(e.button!=null&&e.button!==0)return;
+  var base=TNODE[id];if(!base)return;
+  var pt=treeSvgPt(e);
+  TDRAG={id:id,sx:pt.x,sy:pt.y,bx:base.x,by:base.y,dx:0,dy:0,moved:false};
+  window.addEventListener('pointermove',treeNodeMove);
+  window.addEventListener('pointerup',treeNodeUp);
+}
+function treeNodeMove(e){
+  if(!TDRAG)return;
+  var pt=treeSvgPt(e);
+  var dx=pt.x-TDRAG.sx,dy=pt.y-TDRAG.sy;
+  if(Math.abs(dx)+Math.abs(dy)>4)TDRAG.moved=true;
+  if(!TDRAG.moved)return;
+  TDRAG.dx=dx;TDRAG.dy=dy;
+  TNODE[TDRAG.id]={x:TDRAG.bx+dx,y:TDRAG.by+dy};
+  var g=document.querySelector('#tree-svg g.tnode[data-id="'+TDRAG.id+'"]');
+  if(g)g.setAttribute('transform','translate('+dx+','+dy+')');
+  treeMoveLines(TDRAG.id);
+}
+function treeMoveLines(id){
+  document.querySelectorAll('#tree-svg .trel').forEach(function(el){
+    var p=el.getAttribute('data-p'),c=el.getAttribute('data-c');
+    if(p!==id&&c!==id)return;
+    if(TNODE[p]&&TNODE[c])el.setAttribute('d',treeRelPath(TNODE[p],TNODE[c]));
+  });
+  document.querySelectorAll('#tree-svg .trel-arrow').forEach(function(el){
+    var p=el.getAttribute('data-p'),c=el.getAttribute('data-c');
+    if(c!==id)return;
+    var cp=TNODE[c];if(!cp)return;
+    el.setAttribute('points',(cp.x+TNW/2)+','+cp.y+' '+(cp.x+TNW/2-5)+','+(cp.y-8)+' '+(cp.x+TNW/2+5)+','+(cp.y-8));
+  });
+  document.querySelectorAll('#tree-svg .tsp').forEach(function(el){
+    var a=el.getAttribute('data-a'),b=el.getAttribute('data-b');
+    if(a!==id&&b!==id)return;
+    var ap=TNODE[a],bp=TNODE[b];if(!ap||!bp)return;
+    var L=ap.x<=bp.x?ap:bp,R=ap.x<=bp.x?bp:ap;
+    el.setAttribute('x1',L.x+TNW);el.setAttribute('y1',L.y+TNH/2);
+    el.setAttribute('x2',R.x);el.setAttribute('y2',R.y+TNH/2);
+  });
+}
+function treeNodeUp(){
+  window.removeEventListener('pointermove',treeNodeMove);
+  window.removeEventListener('pointerup',treeNodeUp);
+  if(!TDRAG)return;
+  var d=TDRAG;TDRAG=null;
+  if(d.moved){
+    var p=S.persons.find(function(x){return x.id===d.id;});
+    if(p){p.ox=(p.ox||0)+d.dx;p.oy=(p.oy||0)+d.dy;sv();}
+  }
+  TSEL=d.id;drawTree();
+}
+function treeLineClick(e,p,c){
+  e.stopPropagation();
+  var pa=S.persons.find(function(x){return x.id===p;}),ch=S.persons.find(function(x){return x.id===c;});
+  if(!confirm('親子関係を削除しますか？\n'+(pa?pa.name:'')+' → '+(ch?ch.name:'')))return;
+  S.relations=S.relations.filter(function(r){return!(r.parentId===p&&r.childId===c);});
+  sv();drawTree();showToast('親子関係を削除しました');
+}
+function treeSpouseClick(e,a,b){
+  e.stopPropagation();
+  var pa=S.persons.find(function(x){return x.id===a;}),pb=S.persons.find(function(x){return x.id===b;});
+  if(!confirm('婚姻関係を削除しますか？\n'+(pa?pa.name:'')+' ♡ '+(pb?pb.name:'')))return;
+  var k1=a<b?a:b,k2=a<b?b:a;
+  S.spouses=S.spouses.filter(function(s){return!(s.aId===k1&&s.bId===k2);});
+  sv();drawTree();showToast('婚姻関係を削除しました');
+}
+function treePanelSync(){
+  var panel=document.getElementById('tree-panel');if(!panel)return;
+  var p=TSEL?S.persons.find(function(x){return x.id===TSEL;}):null;
+  if(!p){panel.style.display='none';return;}
+  panel.style.display='block';
+  document.getElementById('tp-name-label').textContent='選択中：'+p.name;
+  document.getElementById('tp-name').value=p.name||'';
+  document.getElementById('tp-rel').value=p.relation||'';
+  document.getElementById('tp-by').value=p.birthYear||'';
+  document.getElementById('tp-dy').value=p.deathYear||'';
+}
+function treePanelSave(){
+  var p=S.persons.find(function(x){return x.id===TSEL;});if(!p)return;
+  var nm=document.getElementById('tp-name').value.trim();if(!nm){alert('名前を入力してください');return;}
+  p.name=nm;
+  p.relation=document.getElementById('tp-rel').value.trim();
+  p.birthYear=parseInt(document.getElementById('tp-by').value)||null;
+  p.deathYear=parseInt(document.getElementById('tp-dy').value)||null;
+  sv();drawTree();showToast('保存しました');
+}
+function treeNewPerson(fcId){
+  var p={id:uid(),name:'新しい家族',kana:'',gender:'male',type:'human',relation:'',petType:'',familyCardIds:[fcId],birthYear:null,birthMonth:null,birthDay:null,deathYear:null,deathMonth:null,deathDay:null,memo:'',tel:'',mobile:'',mail:'',zip:'',addr:'',image:null};
+  S.persons.push(p);return p;
+}
+function treeAdd(kind){
+  var base=S.persons.find(function(x){return x.id===TSEL;});
+  if(!base){alert('まず枠をクリックして人を選んでください');return;}
+  var fcId=document.getElementById('rel-fc-sel').value;
+  var np=treeNewPerson(fcId);
+  if(kind==='child'){
+    S.relations.push({parentId:base.id,childId:np.id});
+    var sp=S.spouses.find(function(s){return s.aId===base.id||s.bId===base.id;});
+    if(sp){
+      var spId=sp.aId===base.id?sp.bId:sp.aId;
+      var spP=S.persons.find(function(x){return x.id===spId;});
+      if(spP&&spP.familyCardIds&&spP.familyCardIds.indexOf(fcId)>=0)S.relations.push({parentId:spId,childId:np.id});
+    }
+  }else if(kind==='spouse'){
+    var k1=base.id<np.id?base.id:np.id,k2=base.id<np.id?np.id:base.id;
+    S.spouses.push({aId:k1,bId:k2});
+  }else if(kind==='parent'){
+    S.relations.push({parentId:np.id,childId:base.id});
+  }
+  sv();TSEL=np.id;drawTree();
+  var inp=document.getElementById('tp-name');if(inp){inp.focus();inp.select();}
+  showToast('追加しました。名前を入力して「保存」を押してください');
+}
+function treeSiblings(p){
+  var par={};
+  S.relations.forEach(function(r){if(r.childId===p.id)par[r.parentId]=1;});
+  var sib={};sib[p.id]=1;
+  S.relations.forEach(function(r){if(par[r.parentId])sib[r.childId]=1;});
+  return Object.keys(sib).map(function(id){return S.persons.find(function(x){return x.id===id;});}).filter(function(x){return !!x;});
+}
+function treeSwap(dir){
+  var p=S.persons.find(function(x){return x.id===TSEL;});if(!p)return;
+  var sibs=treeSiblings(p);
+  if(sibs.length<2){showToast('兄弟が登録されていないので並び替えできません');return;}
+  function key(q){return q.ord!=null?q.ord:1000000+(q.birthYear||9999);}
+  sibs.sort(function(a,b){return key(a)-key(b);});
+  sibs.forEach(function(q,i){q.ord=i*10;});
+  var idx=-1;sibs.forEach(function(q,i){if(q.id===p.id)idx=i;});
+  var j=idx+dir;
+  if(j<0||j>=sibs.length){showToast('これ以上動かせません');return;}
+  var tmp=sibs[idx].ord;sibs[idx].ord=sibs[j].ord;sibs[j].ord=tmp;
+  sv();drawTree();
+}
+function treeResetPos(){
+  var p=S.persons.find(function(x){return x.id===TSEL;});if(!p)return;
+  p.ox=0;p.oy=0;sv();drawTree();showToast('位置をリセットしました');
+}
+function treeOpenCard(){if(TSEL)opnEdit(TSEL);}
+function treeDelPerson(){
+  var p=S.persons.find(function(x){return x.id===TSEL;});if(!p)return;
+  if(!confirm('「'+p.name+'」を削除しますか？\nこの人の親子・婚姻関係もすべて削除されます。'))return;
+  S.persons=S.persons.filter(function(x){return x.id!==p.id;});
+  S.relations=S.relations.filter(function(r){return r.parentId!==p.id&&r.childId!==p.id;});
+  S.spouses=S.spouses.filter(function(s){return s.aId!==p.id&&s.bId!==p.id;});
+  TSEL=null;sv();drawTree();showToast('削除しました');
+}
+
+/* 関係設定 */
+function opnRel(){
+  document.getElementById('relmo').classList.add('open');
+  var cur=document.getElementById('rel-fc-sel').value;
+  document.getElementById('rel-fc-edit').innerHTML=S.familyCards.map(function(f){return'<option value="'+f.id+'"'+(f.id===cur?' selected':'')+'>'+f.name+'</option>';}).join('');
+  reltab('p');loadRelEdit();
+}
+function reltab(t){document.getElementById('rtab-p').classList.toggle('on',t==='p');document.getElementById('rtab-s').classList.toggle('on',t==='s');document.getElementById('rtc-p').style.display=t==='p'?'block':'none';document.getElementById('rtc-s').style.display=t==='s'?'block':'none';}
+function loadRelEdit(){
+  var fcId=document.getElementById('rel-fc-edit').value;
+  var mems=S.persons.filter(function(p){return p.familyCardIds&&p.familyCardIds.indexOf(fcId)>=0;});
+  var mids=new Set(mems.map(function(m){return m.id;}));
+  var rels=S.relations.filter(function(r){return mids.has(r.parentId)&&mids.has(r.childId);});
+  var spouses=S.spouses.filter(function(s){return mids.has(s.aId)&&mids.has(s.bId);});
+  var opts=mems.map(function(m){return'<option value="'+m.id+'">'+m.name+'</option>';}).join('');
+  ['rel-p','rel-c','sp-a','sp-b'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML=opts;});
+  var pl=document.getElementById('rpl');
+  pl.innerHTML=rels.length?rels.map(function(r){var pa=S.persons.find(function(p){return p.id===r.parentId;}),ch=S.persons.find(function(p){return p.id===r.childId;});if(!pa||!ch)return'';return'<div class="rli"><span style="color:#7B4F2E;font-size:14px">→</span><span class="rln">'+pa.name+' → '+ch.name+'</span><span style="font-size:10px;color:#999">親子</span><button class="btn btn-dn btn-xs" onclick="delRel(\''+r.parentId+'\',\''+r.childId+'\')"><i class="ri-delete-bin-line"></i> 削除</button></div>';}).join(''):'<p style="font-size:12px;color:#AAA;padding:6px 0">親子関係はまだ設定されていません</p>';
+  var sl=document.getElementById('rsl');
+  sl.innerHTML=spouses.length?spouses.map(function(s){var a=S.persons.find(function(p){return p.id===s.aId;}),b=S.persons.find(function(p){return p.id===s.bId;});if(!a||!b)return'';return'<div class="rli"><span style="color:#A32D2D;font-size:14px">♡</span><span class="rln">'+a.name+' ♡ '+b.name+'</span><span style="font-size:10px;color:#999">婚姻</span><button class="btn btn-dn btn-xs" onclick="delSpouse(\''+s.aId+'\',\''+s.bId+'\')"><i class="ri-delete-bin-line"></i> 削除</button></div>';}).join(''):'<p style="font-size:12px;color:#AAA;padding:6px 0">婚姻関係はまだ設定されていません</p>';
+}
+function addRel(){
+  var p=document.getElementById('rel-p').value,c=document.getElementById('rel-c').value;
+  if(p===c){alert('同じ人を選ぶことはできません');return;}
+  withLoading('追加中...',function(){
+    if(!S.relations.find(function(r){return r.parentId===p&&r.childId===c;}))S.relations.push({parentId:p,childId:c});
+    sv();loadRelEdit();showToast('親子関係を追加しました');
+  });
+}
+function addSpouse(){
+  var a=document.getElementById('sp-a').value,b=document.getElementById('sp-b').value;
+  if(a===b){alert('同じ人を選ぶことはできません');return;}
+  var k1=a<b?a:b,k2=a<b?b:a;
+  withLoading('追加中...',function(){
+    if(!S.spouses.find(function(s){return s.aId===k1&&s.bId===k2;}))S.spouses.push({aId:k1,bId:k2});
+    sv();loadRelEdit();showToast('婚姻関係を追加しました');
+  });
+}
+function delRel(p,c){withLoading('削除中...',function(){S.relations=S.relations.filter(function(r){return!(r.parentId===p&&r.childId===c);});sv();loadRelEdit();showToast('削除しました');});}
+function delSpouse(a,b){var k1=a<b?a:b,k2=a<b?b:a;withLoading('削除中...',function(){S.spouses=S.spouses.filter(function(s){return!(s.aId===k1&&s.bId===k2);});sv();loadRelEdit();showToast('削除しました');});}
+
+/* ③検索 */
+function initSrch(){
+  var popFcSel=function(id){
+    var s=document.getElementById(id);if(!s)return;
+    s.innerHTML='<option value="__all__">全家族カード</option>'+S.familyCards.map(function(f){return'<option value="'+f.id+'">'+f.name+'</option>';}).join('');
+  };
+  document.getElementById('fss').innerHTML=S.familyCards.map(function(f){return'<option value="'+f.id+'">'+f.name+'</option>';}).join('');
+  popFcSel('era-fc');popFcSel('addr-fc');popFcSel('topic-fc');
+  var wrap=document.getElementById('nf-wrap');
+  var ms=S.persons.filter(function(p){return p.type!=='pet';});
+  if(!ms.length){wrap.innerHTML='<span style="font-size:11px;color:#AAA">（メンバー登録後に表示されます）</span>';return;}
+  wrap.innerHTML=ms.map(function(p){return'<label style="display:flex;align-items:center;gap:3px;font-size:11px;cursor:pointer;background:#FFF;border:1px solid #DDD;border-radius:4px;padding:2px 7px"><input type="checkbox" class="nf-cb" value="'+p.id+'" checked style="width:auto;padding:0;margin:0"> '+p.name+'</label>';}).join('');
+}
+function stab(t){['tl','fam','era','addr','topic'].forEach(function(id){document.getElementById('tab-'+id).classList.toggle('on',id===t);document.getElementById('stc-'+id).classList.toggle('on',id===t);});}
+function buildTblHTML(ms,fy,ty){
+  var nh=ms.map(function(p){return'<th style="min-width:66px">'+p.name+'</th>';}).join('');
+  var rows=[];
+  for(var y=fy;y<=ty;y++){
+    var isCur=y===TY;
+    var cells=ms.map(function(p){
+      if(!p.birthYear||y<p.birthYear)return'<td>―</td>';
+      var age=y-p.birthYear+1;
+      if(p.deathYear&&y>p.deathYear)return'<td class="aft">('+age+'歳)</td>';
+      var isDec=p.deathYear&&y===p.deathYear,isBirth=y===p.birthYear;
+      return'<td class="'+(isDec?'dy':isBirth?'by':'')+'">'+age+'<span style="font-size:9px">歳</span></td>';
+    }).join('');
+    rows.push('<tr'+(isCur?' class="cur"':'')+'><td class="cy">'+y+'</td><td class="cw">'+wkS(y)+'</td>'+cells+'</tr>');
+  }
+  return'<table class="stbl"><thead><tr><th class="cy">西暦</th><th class="cw">和暦</th>'+nh+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+function bldtl(){
+  var fy=parseInt(document.getElementById('yfrom').value),ty=parseInt(document.getElementById('yto').value);
+  if(!fy||!ty||fy>ty){alert('年の範囲を正しく入力してください');return;}
+  var ids=new Set([].slice.call(document.querySelectorAll('.nf-cb:checked')).map(function(cb){return cb.value;}));
+  var ms=S.persons.filter(function(p){return p.type!=='pet'&&(ids.size===0||ids.has(p.id));});
+  if(!ms.length){document.getElementById('tl-result').innerHTML='<div style="padding:20px;text-align:center;color:#AAA;background:#FFF">表示するメンバーがいません</div>';return;}
+  withLoading('集計中...',function(){
+    document.getElementById('tl-result').innerHTML=buildTblHTML(ms,fy,ty);
+    setTimeout(function(){var wr=document.getElementById('tl-result');var cur=wr.querySelector('tr.cur');if(cur){var top=cur.offsetTop-wr.offsetHeight/2;wr.scrollTop=Math.max(0,top);}},80);
+  });
+}
+function printTl(){
+  var fy=parseInt(document.getElementById('yfrom').value),ty=parseInt(document.getElementById('yto').value);
+  if(!fy||!ty||fy>ty){alert('先に集計してください');return;}
+  var ids=new Set([].slice.call(document.querySelectorAll('.nf-cb:checked')).map(function(cb){return cb.value;}));
+  var ms=S.persons.filter(function(p){return p.type!=='pet'&&(ids.size===0||ids.has(p.id));});
+  if(!ms.length){alert('表示するメンバーがいません');return;}
+  doPrint(
+    '<div class="print-title">家族年齢集計表　'+fy+'〜'+ty+'年</div>'+
+    '<div class="print-note">印刷日：'+new Date().toLocaleDateString('ja-JP')+'　今年＝橙背景 ／ 生誕年＝薄黄 ／ 没年＝灰色 ／ 括弧内＝没後継続</div>'+
+    '<div class="tbl-wrap">'+buildTblHTML(ms,fy,ty)+'</div>',
+    '集計表印刷準備中...'
+  );
+}
+function bldfs(){
+  var fid=document.getElementById('fss').value;
+  var kw=document.getElementById('fam-kw').value.trim().toLowerCase();
+  var filter=document.getElementById('fam-filter').value;
+  withLoading('検索中...',function(){
+    var ms=S.persons.filter(function(p){return p.familyCardIds&&p.familyCardIds.indexOf(fid)>=0;});
+    if(filter==='alive')ms=ms.filter(function(p){return!p.deathYear&&p.type!=='pet';});
+    else if(filter==='dec')ms=ms.filter(function(p){return!!p.deathYear;});
+    else if(filter==='pet')ms=ms.filter(function(p){return p.type==='pet';});
+    if(kw){ms=ms.filter(function(p){var s=(p.name||'')+(p.kana||'')+(p.relation||'')+(p.petType||'')+(p.tel||'')+(p.mobile||'')+(p.mail||'')+(p.addr||'')+(p.memo||'');return s.toLowerCase().indexOf(kw)>=0;});}
+    var fc=S.familyCards.find(function(f){return f.id===fid;});
+    if(!ms.length){document.getElementById('fs-result').innerHTML='<div style="padding:14px;color:#AAA;background:#FFF;border-radius:5px">該当するメンバーがいません</div>';return;}
+    var rows=ms.map(function(p){var age=kage(p.birthYear,p.deathYear),da=daft(p.deathYear),dec=!!p.deathYear;var c=dec?'color:#AAA':'color:#333';
+      return'<tr><td style="'+c+'">'+p.name+(p.kana?'<br><span style="font-size:10px;color:#AAA">'+p.kana+'</span>':'')+'</td><td style="'+c+'">'+(p.relation||p.petType||'―')+'</td><td style="'+c+'">'+(p.birthYear?p.birthYear+'/'+p.birthMonth+'/'+p.birthDay:'―')+'</td><td style="'+c+';font-size:10px">'+(wk(p.birthYear,p.birthMonth,p.birthDay)||'―')+'</td><td style="'+c+'">'+(p.deathYear?p.deathYear+'/'+(p.deathMonth||'')+'/'+(p.deathDay||''):'―')+'</td><td style="'+c+'">'+(age?age+'歳':'―')+'</td><td style="font-size:11px;color:#555">'+(p.tel||'')+(p.mobile?'<br>携:'+p.mobile:'')+'</td><td style="font-size:11px;color:#555">'+(p.mail||'―')+'</td></tr>';}).join('');
+    document.getElementById('fs-result').innerHTML='<div style="font-size:13px;font-weight:bold;color:'+(fc?fc.color:'#7B4F2E')+';margin-bottom:7px">'+(fc?fc.name:'')+' 検索結果（'+ms.length+'件）</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;background:#FFF;border:1px solid #DDD"><thead><tr style="background:#5C3720;color:#FFF">'+['氏名','続柄','生年月日','和暦','没年月日','年齢/享年','電話番号','メール'].map(function(h){return'<th style="padding:5px 8px;text-align:left;font-weight:bold">'+h+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+  });
+}
+
+/* ③年代別集計 */
+function bldEra(){
+  withLoading('年代集計中...',function(){
+    var fcId=document.getElementById('era-fc').value;
+    var ms=S.persons.filter(function(p){return p.type!=='pet'&&(fcId==='__all__'||(p.familyCardIds&&p.familyCardIds.indexOf(fcId)>=0));});
+    if(!ms.length){document.getElementById('era-result').innerHTML='<div style="padding:14px;color:#AAA">メンバーがいません</div>';return;}
+    var decades={};
+    var alive=0,dec=0;
+    ms.forEach(function(p){
+      var age=kage(p.birthYear,p.deathYear);if(!age)return;
+      if(p.deathYear)dec++;else alive++;
+      var d=Math.floor(age/10)*10;var key=d+'代';
+      if(!decades[key])decades[key]={alive:0,dec:0,names:[]};
+      if(p.deathYear){decades[key].dec++;decades[key].names.push(p.name+'（故人）');}
+      else{decades[key].alive++;decades[key].names.push(p.name);}
+    });
+    var maxCount=Object.values(decades).reduce(function(m,v){return Math.max(m,v.alive+v.dec);},1);
+    var sortedKeys=Object.keys(decades).sort(function(a,b){return parseInt(a)-parseInt(b);});
+    var bars=sortedKeys.map(function(key){
+      var d=decades[key];var total=d.alive+d.dec;var w=Math.round(total/maxCount*200);
+      return'<div class="gen-bar"><div class="gen-bar-label">'+key+'</div><div style="display:flex;height:16px;border-radius:3px;overflow:hidden;width:'+w+'px;min-width:4px"><div style="width:'+(Math.round(d.alive/total*100))+'%;background:#3D6B4F"></div><div style="width:'+(Math.round(d.dec/total*100))+'%;background:#999"></div></div><div class="gen-bar-count">'+total+'人</div><div style="font-size:10px;color:#888">（存命'+d.alive+'・故人'+d.dec+'）</div><div style="font-size:10px;color:#AAA;margin-left:4px">'+d.names.slice(0,5).join('、')+(d.names.length>5?'…':'')+'</div></div>';
+    }).join('');
+    var eraNames=['明治（1868〜1911年）','大正（1912〜1925年）','昭和（1926〜1988年）','平成（1989〜2018年）','令和（2019年〜）'];
+    var eraRanges=[[1868,1911],[1912,1925],[1926,1988],[1989,2018],[2019,9999]];
+    var eraCount=eraNames.map(function(era,i){
+      var r=eraRanges[i];var cnt=ms.filter(function(p){return p.birthYear&&p.birthYear>=r[0]&&p.birthYear<=r[1];}).length;
+      return'<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #EEE;font-size:12px"><span style="color:#555">'+era+'</span><span style="font-weight:bold;color:#5C3720">'+cnt+'人</span></div>';
+    }).join('');
+    var alive2=ms.filter(function(p){return!p.deathYear&&p.birthYear;});
+    var oldestName='―';
+    if(alive2.length){var oldest=alive2.reduce(function(a,b){return a.birthYear<b.birthYear?a:b;});oldestName=oldest.name+'（'+kage(oldest.birthYear,oldest.deathYear)+'歳）';}
+    var summaryItems=[['対象メンバー',ms.length+'人','#5C3720'],['存命',alive+'人','#3D6B4F'],['故人',dec+'人','#888'],['最高齢存命者',oldestName,'#B8762E']];
+    document.getElementById('era-result').innerHTML='<div class="res-card"><div class="res-card-title">年齢分布（現在年齢）</div><div style="display:flex;gap:14px;margin-bottom:12px;font-size:12px"><span><span style="display:inline-block;width:10px;height:10px;background:#3D6B4F;border-radius:2px;margin-right:3px"></span>存命</span><span><span style="display:inline-block;width:10px;height:10px;background:#999;border-radius:2px;margin-right:3px"></span>故人</span></div>'+bars+'</div><div class="res-card"><div class="res-card-title">元号別生まれ人数</div>'+eraCount+'</div><div class="res-card"><div class="res-card-title">サマリー</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px">'+summaryItems.map(function(x){return'<div style="background:#F9F5F0;border-radius:5px;padding:8px;text-align:center;border:1px solid #E8D8C0"><div style="font-size:15px;font-weight:bold;color:'+x[2]+'">'+x[1]+'</div><div style="font-size:10px;color:#888">'+x[0]+'</div></div>';}).join('')+'</div></div>';
+  });
+}
+
+/* ③住所録 */
+function bldAddr(){
+  withLoading('住所録を作成中...',function(){
+    var fcId=document.getElementById('addr-fc').value;
+    var sort=document.getElementById('addr-sort').value;
+    var ms=S.persons.filter(function(p){return p.type!=='pet'&&!p.deathYear&&(fcId==='__all__'||(p.familyCardIds&&p.familyCardIds.indexOf(fcId)>=0));});
+    if(sort==='name')ms.sort(function(a,b){return(a.name||'').localeCompare(b.name,'ja');});
+    else if(sort==='kana')ms.sort(function(a,b){return(a.kana||a.name||'').localeCompare(b.kana||b.name||'','ja');});
+    else if(sort==='age')ms.sort(function(a,b){return(b.birthYear||0)-(a.birthYear||0);});
+    if(!ms.length){document.getElementById('addr-result').innerHTML='<div style="padding:14px;color:#AAA">住所・連絡先が登録されているメンバーがいません</div>';return;}
+    var rows=ms.map(function(p){
+      var fcNames=(p.familyCardIds||[]).map(function(id){var fc=S.familyCards.find(function(f){return f.id===id;});return fc?fc.name:'';}).filter(Boolean).join('・');
+      var age=kage(p.birthYear,p.deathYear);
+      return'<tr><td style="font-weight:bold">'+p.name+(p.kana?'<br><span style="font-size:10px;color:#AAA">'+p.kana+'</span>':'')+'</td><td style="font-size:11px;color:#666">'+fcNames+'</td><td style="font-size:11px">'+(age?age+'歳':'―')+'</td><td>'+(p.zip?'〒'+p.zip+'<br>':'')+(p.addr||'<span style="color:#CCC">未登録</span>')+'</td><td style="font-size:11px">'+(p.tel?p.tel+'<br>':'')+(p.mobile?'携：'+p.mobile+'<br>':'')+(p.mail?p.mail:'<span style="color:#CCC">未登録</span>')+'</td></tr>';
+    }).join('');
+    document.getElementById('addr-result').innerHTML='<div class="res-card"><div class="res-card-title"><i class="ri-contacts-book-line"></i> 住所録（'+ms.length+'件）</div><div style="overflow-x:auto"><table class="addr-tbl"><thead><tr style="background:#5C3720;color:#FFF"><th>氏名</th><th>家族カード</th><th>年齢</th><th>住所</th><th>連絡先</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+    window._addrPrintData={ms:ms,rows:rows};
+  });
+}
+function printAddr(){
+  if(!window._addrPrintData||!window._addrPrintData.rows){alert('先に「住所録作成」を押してください');return;}
+  var d=window._addrPrintData;
+  doPrint(
+    '<div class="print-title">住所録</div>'+
+    '<div class="print-note">印刷日：'+new Date().toLocaleDateString('ja-JP')+'　件数：'+d.ms.length+'件</div>'+
+    '<table class="addr-tbl" style="width:100%;border-collapse:collapse"><thead><tr style="background:#5C3720;color:#FFF"><th style="padding:5px 8px">氏名</th><th style="padding:5px 8px">家族カード</th><th style="padding:5px 8px">年齢</th><th style="padding:5px 8px">住所</th><th style="padding:5px 8px">連絡先</th></tr></thead><tbody>'+d.rows+'</tbody></table>',
+    '住所録印刷準備中...'
+  );
+}
+
+/* ③備考トピック */
+function bldTopic(){
+  withLoading('トピックを抽出中...',function(){
+    var fcId=document.getElementById('topic-fc').value;
+    var ms=S.persons.filter(function(p){return p.memo&&p.memo.trim()&&(fcId==='__all__'||(p.familyCardIds&&p.familyCardIds.indexOf(fcId)>=0));});
+    if(!ms.length){document.getElementById('topic-result').innerHTML='<div style="padding:14px;color:#AAA">備考欄に内容が登録されているメンバーがいません</div>';return;}
+    var allText=ms.map(function(p){return p.memo||'';}).join(' ');
+    var wordMap={};
+    var stopWords=['する','した','して','ある','いる','なる','れる','られる','てい','など','また','その','この','あの','から','まで','より','にて','にも','でも','とも','もの','こと','ため','とき','ところ','ながら','について','として','における','によって','という','ような','ように','および','または','ならびに','もしくは','における'];
+    var tokens=allText.split(/[\s、。・「」『』【】（）()、,\.\-\n]+/);
+    tokens.forEach(function(t){
+      t=t.trim();if(t.length<2||t.length>20)return;
+      if(stopWords.indexOf(t)>=0)return;
+      if(/^[0-9０-９]+$/.test(t))return;
+      wordMap[t]=(wordMap[t]||0)+1;
+    });
+    var sorted=Object.keys(wordMap).sort(function(a,b){return wordMap[b]-wordMap[a];}).slice(0,40);
+    var tags=sorted.map(function(w){return'<span class="topic-tag" onclick="showTopicDetail(\''+w.replace(/'/g,"\\'")+'\')" title="クリックで該当者を表示">'+w+'（'+wordMap[w]+'）</span>';}).join('');
+    document.getElementById('topic-result').innerHTML='<div class="res-card"><div class="res-card-title">備考キーワード一覧（クリックで該当者を確認）</div><div style="margin-bottom:8px">'+tags+'</div><div id="topic-detail" class="topic-result"></div></div><div class="res-card" style="margin-top:10px"><div class="res-card-title">メンバー別備考一覧</div>'+ms.map(function(p){return'<div style="padding:7px 0;border-bottom:1px solid #EEE"><div style="font-weight:bold;font-size:12px;color:#5C3720">'+p.name+'</div><div style="font-size:12px;color:#555;margin-top:2px;white-space:pre-wrap">'+p.memo+'</div></div>';}).join('')+'</div>';
+  });
+}
+function showTopicDetail(word){
+  var ms=S.persons.filter(function(p){return p.memo&&p.memo.indexOf(word)>=0;});
+  var el=document.getElementById('topic-detail');
+  if(!el)return;
+  el.style.display='block';
+  el.innerHTML='<strong>「'+word+'」が含まれるメンバー（'+ms.length+'人）</strong><ul style="margin-top:5px;padding-left:16px">'+ms.map(function(p){return'<li style="margin-bottom:4px"><strong>'+p.name+'</strong>：'+p.memo.replace(word,'<mark>'+word+'</mark>')+'</li>';}).join('')+'</ul>';
+}
+
+/* 設定 */
+function rndrSets(){
+  document.getElementById('wlist').innerHTML=S.wareki.map(function(w,i){return'<div class="srow"><span class="sn">'+w.name+'</span><span class="ss">'+w.year+'年'+w.month+'月'+w.day+'日〜</span><button class="btn btn-dn btn-xs" onclick="delEra('+i+')"><i class="ri-delete-bin-line"></i></button></div>';}).join('');
+  document.getElementById('fclist').innerHTML=S.familyCards.map(function(fc){return'<div class="srow"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+fc.color+';flex-shrink:0"></span><span class="sn">'+fc.name+'</span><span class="ss">'+tlbl(fc.type)+'</span>'+(fc.kamon?'<span style="font-size:10px;color:#7B4F2E">家紋あり</span>':'')+'<button class="btn btn-xs" onclick="editFc(\''+fc.id+'\')" style="border-color:#CCC"><i class="ri-edit-line"></i></button></div>';}).join('');
+}
+function addEra(){var n=document.getElementById('en').value.trim(),y=parseInt(document.getElementById('ey').value),m=parseInt(document.getElementById('em').value)||1,d=parseInt(document.getElementById('ed').value)||1;if(!n||!y){alert('元号名と西暦年は必須です');return;}S.wareki.push({name:n,year:y,month:m,day:d});S.wareki.sort(function(a,b){return a.year-b.year;});sv();rndrSets();showToast('元号を追加しました');}
+function delEra(i){if(S.wareki.length<=1){alert('最低1つ必要です');return;}S.wareki.splice(i,1);sv();rndrSets();showToast('削除しました');}
+
+/* データ */
+function rndrData(){
+  var s=document.getElementById('exp-sel');s.innerHTML=S.familyCards.map(function(f){return'<option value="'+f.id+'">'+f.name+'</option>';}).join('');
+  var t=S.persons.length,a=S.persons.filter(function(p){return!p.deathYear&&p.type!=='pet';}).length,d=S.persons.filter(function(p){return p.deathYear;}).length,pt=S.persons.filter(function(p){return p.type==='pet';}).length;
+  document.getElementById('stats').innerHTML='<div class="stat-g">'+[['総メンバー',t,'#7B4F2E','#F5EAD7'],['存命',a,'#3D6B4F','#D4EDDA'],['故人',d,'#555','#F0F0F0'],['ペット',pt,'#185FA5','#D4E6F8']].map(function(x){return'<div class="stat-box" style="background:'+x[3]+';border-color:'+x[2]+'44"><div style="font-size:20px;font-weight:bold;color:'+x[2]+'">'+x[1]+'</div><div style="font-size:11px;color:'+x[2]+';margin-top:2px">'+x[0]+'</div></div>';}).join('')+'</div><div style="margin-top:7px;font-size:11px;color:#999">家族カード数：'+S.familyCards.length+'</div>';
+}
+function dlJ(data,fn){var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();}
+function expData(){
+  withLoading('エクスポート中...',function(){
+    var fid=document.getElementById('exp-sel').value;var fc=S.familyCards.find(function(f){return f.id===fid;});
+    var members=S.persons.filter(function(p){return p.familyCardIds&&p.familyCardIds.indexOf(fid)>=0;});
+    dlJ({familyCard:fc,members:members},(fc?fc.name:'family')+'.json');showToast('エクスポートしました');
+  });
+}
+function expAll(){
+  withLoading('全データをエクスポート中...',function(){
+    var d=JSON.parse(JSON.stringify(S));d.tmpImg=null;d.tmpKamon=null;
+    dlJ(d,'家族でGO_'+new Date().toLocaleDateString('ja').replace(/\//g,'')+'.json');showToast('全データをエクスポートしました');
+  });
+}
+function impData(e){
+  var f=e.target.files[0];if(!f)return;
+  showLoading('インポート中...');
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var d=JSON.parse(ev.target.result);
+      if(d.persons&&d.familyCards){
+        if(!confirm('全データを上書きします。よろしいですか？')){hideLoading();return;}
+        Object.assign(S,{persons:d.persons,familyCards:d.familyCards});
+        if(d.wareki)S.wareki=d.wareki;if(d.relations)S.relations=d.relations;if(d.spouses)S.spouses=d.spouses;
+        S.persons.forEach(function(p){if(p.familyCardId&&!p.familyCardIds){p.familyCardIds=[p.familyCardId];delete p.familyCardId;}if(!p.familyCardIds)p.familyCardIds=[];});
+        sv();rndrPg();rndrData();showToast('インポート完了');
+      }else if(d.familyCard&&d.members){
+        if(!S.familyCards.find(function(x){return x.id===d.familyCard.id;}))S.familyCards.push(d.familyCard);
+        d.members.forEach(function(m){if(!S.persons.find(function(x){return x.id===m.id;})){if(m.familyCardId&&!m.familyCardIds)m.familyCardIds=[m.familyCardId];if(!m.familyCardIds)m.familyCardIds=[];S.persons.push(m);}});
+        sv();rndrPg();rndrData();showToast('インポートしました');
+      }
+    }catch(ex){alert('JSONファイルの読み込みに失敗しました');}
+    hideLoading();
+  };
+  r.readAsText(f);
+}
+
+ld();rndrPg();rndrSets();
+</script>
+
+<div id="pzone"></div>
+</body>
+</html>
