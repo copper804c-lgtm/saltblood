@@ -236,7 +236,10 @@
 
         <div style="margin-top:10px;">
             日付:<input type="date" id="spDate"><br>
-            <input type="file" id="spPhoto" accept="image/*" onchange="spOnPhotoSelect(event)">
+            <input type="file" id="spPhoto" accept="image/*" onchange="spOnPhotoSelect(event)" style="display:none;">
+            <input type="file" id="spCamera" accept="image/*" capture="environment" onchange="spOnPhotoSelect(event)" style="display:none;">
+            <button type="button" onclick="document.getElementById('spCamera').click()">📷 撮影する</button>
+            <button type="button" onclick="document.getElementById('spPhoto').click()">🖼 写真を選ぶ</button>
             <div id="spPreviewWrap" style="display:none; margin-top:5px;">
                 <img id="spPreview" alt="食事写真プレビュー"
                     style="max-width:100%; max-height:300px; border-radius:8px; border:1px solid #ccc;">
@@ -1820,7 +1823,7 @@
         function spClearResults() {
             spItems = [];
             spImageBase64 = "";
-            document.getElementById("spPhoto").value = "";
+            document.getElementById("spPhoto").value = ""; document.getElementById("spCamera").value = "";
             document.getElementById("spPreviewWrap").style.display = "none";
             document.getElementById("spAdvice").style.display = "none";
             spSetStatus("", false);
