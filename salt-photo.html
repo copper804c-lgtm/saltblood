@@ -1611,7 +1611,7 @@
         let spItems = []; // {name, amount, aiSalt, salt, saltMin, saltMax, calories, protein, fat, carbs, confidence, corrected}
 
         function spInit() {
-            const url = localStorage.getItem("salt_gas_url") || "";
+            const url = localStorage.getItem("salt_gas_url") || "https://script.google.com/macros/s/AKfycbxG3q4zCpTGB7bQhyWkmkNSWCa2jJ5dKXMJtoybdiz0YSe6CtIpZ7vbjLIiktB8pRI4/exec";
             document.getElementById("spGasUrl").value = url;
             document.getElementById("spSecret").value = localStorage.getItem("salt_gas_secret") || "";
             const today = new Date();
