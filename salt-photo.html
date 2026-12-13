@@ -170,15 +170,18 @@
                 oninput="calculateSaltSentence()"> あたり、<br>
             b. 食塩相当量が <input type="number" step="0.1" id="mealBaseSalt" style="width:60px;"
                 oninput="calculateSaltSentence()"> g の<br>
-            c. 食品（内容）<input type="text" id="mealDesc" placeholder="例：醤油ラーメン" list="foodList"
-                oninput="onMealFoodSelect()" style="width:150px;"> を<br>
+            c. 食品（内容）<input type="text" id="mealDesc" placeholder="例：醤油ラーメン"
+                oninput="onMealFoodSelect()" autocomplete="off" style="width:150px;"> を<br>
+            <div id="mealSuggest" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; max-height:240px; overflow-y:auto; font-size:0.95em; line-height:1.4;"></div>
             <datalist id="foodList"></datalist>
             <input type="hidden" id="mealId">
             d. 今回 <input type="number" step="0.1" id="mealAmount" value="1" oninput="calculateSaltSentence()"
                 style="width:60px;"> <!--<span id="mealUnitDisplay"></span>--> 食べた<br>
             <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc;">
                 e. 故に今回の食塩摂取量は <input type="number" step="0.1" id="salt"
-                    style="width:60px; font-weight:bold; background-color:#eef;" readonly> g である。
+                    style="width:60px; font-weight:bold; background-color:#eef;" readonly> g である。<br>
+                f. カロリー（分かる場合）<input type="number" step="1" min="0" id="mealCal"
+                    style="width:80px; background-color:#fff8e1;" placeholder="kcal"> kcal
             </div>
         </div>
 
@@ -213,6 +216,29 @@
             </div>
         </div>
         <div id="saltText" style="font-weight:bold; margin-top: 5px;"></div>
+
+        <h3>指定日のカロリーメーター
+            <span style="font-size:0.8em; font-weight:normal;">(目標:
+            <select id="calLimit" onchange="saveCalLimit(); drawCalMeter()" style="padding:2px; margin:0; width:90px;">
+            </select> )
+            </span>
+        </h3>
+        <div style="position: relative; width: 100%; margin-bottom: 25px;">
+            <div style="width:100%;background:#ddd;height:25px;border-radius:10px;position: relative; overflow: hidden;">
+                <div id="calLimitLine" style="position: absolute; left: 66%; top: 0; bottom: 0; border-left: 2px dashed black; z-index: 5;"></div>
+                <div id="calBar"
+                    style="height:25px;width:0%;background:#5cb85c;border-radius:10px;transition: width 0.5s, background-color 0.5s; position: relative; z-index: 2;">
+                </div>
+            </div>
+            <div style="position: absolute; width: 100%; top: 25px; display: flex; justify-content: space-between; font-size: 0.85em; color: #555; padding-top: 2px;">
+                <span>0</span>
+                <span>750</span>
+                <span>1500</span>
+                <span>2250</span>
+                <span>3000kcal</span>
+            </div>
+        </div>
+        <div id="calText" style="font-weight:bold; margin-top: 5px;"></div>
     </div>
 
     <!-- ===== 写真で食事登録（試作・追加機能） ===== -->
@@ -353,7 +379,8 @@
             <option value="B 外食">
             <option value="C 中食・惣菜">
         </datalist><br>
-        商品・品目名:<input type="text" id="foodName" placeholder="例：醤油ラーメン" style="width:200px;"><br>
+        商品・品目名:<input type="text" id="foodName" placeholder="例：醤油ラーメン" oninput="showFoodSuggest()" autocomplete="off" style="width:200px;"><br>
+        <div id="foodSuggest" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; max-height:240px; overflow-y:auto; font-size:0.95em;"></div>
         単位:<input type="text" id="foodUnit" placeholder="例：100g, 1人前" style="width:100px;"><br>
         塩分(g):<input type="number" step="0.1" id="foodSalt" style="width:80px;"><br>
         備考:<input type="text" id="foodMemo" placeholder="補足情報" style="width:200px;"><br>
@@ -542,11 +569,52 @@
             document.getElementById("mealDesc").value = "";
             document.getElementById("mealAmount").value = "1";
             document.getElementById("salt").value = "";
+            if (document.getElementById("mealCal")) document.getElementById("mealCal").value = "";
             document.getElementById("mealId").value = "";
             lastMealDesc = "";
         }
 
+        // 食品検索の正規化：ひらがな→カタカナ、半角カナ→全角、小文字化、空白除去
+        function normalizeFoodText(t) {
+            let str = String(t || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+            str = str.replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+            return str;
+        }
+
+        function showMealSuggest() {
+            const box = document.getElementById("mealSuggest");
+            if (!box) return;
+            const q = normalizeFoodText(document.getElementById("mealDesc").value);
+            if (!q) { box.style.display = "none"; box.innerHTML = ""; return; }
+            const db = JSON.parse(localStorage.getItem("foodDatabase")) || [];
+            if (db.some(f => normalizeFoodText(f.name) === q)) { box.style.display = "none"; box.innerHTML = ""; return; }
+            const hits = db.filter(f =>
+                normalizeFoodText(f.name).includes(q) || normalizeFoodText(f.category).includes(q)
+            ).slice(0, 20);
+            if (hits.length === 0) {
+                box.innerHTML = '<div style="padding:8px; color:#888;">候補がありません（新しい食品として登録できます）</div>';
+                box.style.display = "block";
+                return;
+            }
+            box.innerHTML = hits.map(f =>
+                `<div onclick="pickMealSuggest('${String(f.id).replace(/'/g, "\\'")}')" style="padding:8px; border-bottom:1px solid #eee; cursor:pointer;">` +
+                `<b>${f.name}</b> <span style="color:#666; font-size:0.85em;">${f.category || ""} [${f.unit}: ${f.salt}g]</span></div>`
+            ).join("");
+            box.style.display = "block";
+        }
+
+        function pickMealSuggest(id) {
+            const db = JSON.parse(localStorage.getItem("foodDatabase")) || [];
+            const food = db.find(f => f.id.toString() === id.toString());
+            if (!food) return;
+            document.getElementById("mealDesc").value = food.name;
+            const box = document.getElementById("mealSuggest");
+            if (box) { box.style.display = "none"; box.innerHTML = ""; }
+            onMealFoodSelect();
+        }
+
         function onMealFoodSelect() {
+            showMealSuggest();
             let desc = document.getElementById("mealDesc").value;
             let db = JSON.parse(localStorage.getItem("foodDatabase")) || [];
             let food = db.find(f => f.name === desc);
@@ -642,6 +710,43 @@
                 br.style.display = "none";
                 alert("データベースに食品が登録されていません。");
             }
+        }
+
+        // 管理画面の品名検索：部分一致＋かな正規化（食事入力と同じ物差し）
+        function showFoodSuggest() {
+            const box = document.getElementById("foodSuggest");
+            if (!box) return;
+            const q = normalizeFoodText(document.getElementById("foodName").value);
+            if (!q) { box.style.display = "none"; box.innerHTML = ""; return; }
+            const db = JSON.parse(localStorage.getItem("foodDatabase")) || [];
+            if (db.some(f => normalizeFoodText(f.name) === q)) { box.style.display = "none"; box.innerHTML = ""; return; }
+            const hits = db.filter(f =>
+                normalizeFoodText(f.name).includes(q) || normalizeFoodText(f.category).includes(q)
+            ).slice(0, 20);
+            if (hits.length === 0) {
+                box.innerHTML = '<div style="padding:8px; color:#888;">候補がありません（新しい食品として登録できます）</div>';
+                box.style.display = "block";
+                return;
+            }
+            box.innerHTML = hits.map(f =>
+                `<div onclick="pickFoodSuggest('${String(f.id).replace(/'/g, "\\'")}')" style="padding:8px; border-bottom:1px solid #eee; cursor:pointer;">` +
+                `<b>${f.name}</b> <span style="color:#666; font-size:0.85em;">${f.category || ""} [${f.unit}: ${f.salt}g]</span></div>`
+            ).join("");
+            box.style.display = "block";
+        }
+
+        function pickFoodSuggest(id) {
+            const db = JSON.parse(localStorage.getItem("foodDatabase")) || [];
+            const data = db.find(f => f.id.toString() === id.toString());
+            if (!data) return;
+            document.getElementById("foodCategory").value = data.category || "";
+            document.getElementById("foodName").value = data.name || "";
+            document.getElementById("foodUnit").value = data.unit || "";
+            document.getElementById("foodSalt").value = data.salt || 0;
+            document.getElementById("foodMemo").value = data.memo || "";
+            document.getElementById("foodId").value = data.id;
+            const box = document.getElementById("foodSuggest");
+            if (box) { box.style.display = "none"; box.innerHTML = ""; }
         }
 
         function selectFood() {
@@ -877,6 +982,7 @@
                 }
 
                 document.getElementById("salt").value = data.salt;
+                if (document.getElementById("mealCal")) document.getElementById("mealCal").value = (data.cal != null ? data.cal : "");
                 document.getElementById("mealId").value = data.id;
             }
         }
@@ -885,6 +991,8 @@
             const dateVal = document.getElementById("mealDate").value;
             const descVal = document.getElementById("mealDesc").value;
             const saltVal = document.getElementById("salt").value;
+            const calEl = document.getElementById("mealCal");
+            const calVal = calEl ? parseFloat(calEl.value) : NaN;
             const idVal = document.getElementById("mealId").value;
 
             if (!dateVal) { alert("日付を入れてください"); return; }
@@ -930,6 +1038,7 @@
                     if (index !== -1) {
                         meals[index].desc = descVal;
                         meals[index].salt = parseFloat(saltVal) || 0;
+                        if (!isNaN(calVal)) meals[index].cal = Math.round(calVal); else delete meals[index].cal;
                         alert("該当の食事データを更新しました。");
                     }
                 } else {
@@ -939,6 +1048,7 @@
                         desc: descVal,
                         salt: parseFloat(saltVal) || 0
                     };
+                    if (!isNaN(calVal)) newEntry.cal = Math.round(calVal);
                     meals.push(newEntry);
                     alert("別データとしてコピー追加しました。");
                 }
@@ -951,6 +1061,7 @@
                     desc: descVal,
                     salt: parseFloat(saltVal) || 0
                 };
+                if (!isNaN(calVal)) newEntry.cal = Math.round(calVal);
                 meals.push(newEntry);
                 alert("食事データを追加保存しました。");
             }
@@ -1009,16 +1120,19 @@
             let html = "";
             for (let date in grouped) {
                 let total = 0;
+                let totalCal = 0;
+                let hasCal = false;
                 html += `<div class="item" style="border: 2px solid #ddd; background: #fafafa; border-radius:8px;">`;
                 html += `<h4 style="margin-top:0; border-bottom: 2px solid #ccc; padding-bottom:5px;">${date}</h4>`;
                 grouped[date].forEach(m => {
                     total += Number(m.salt);
+                    if (m.cal != null) { totalCal += Number(m.cal); hasCal = true; }
                     html += `<div style="padding-left:10px; margin-bottom:8px;">
-                <span style="display:inline-block; width:calc(100% - 60px);">・${m.desc} : ${m.salt}g</span>
+                <span style="display:inline-block; width:calc(100% - 60px);">・${m.desc} : ${m.salt}g${m.cal != null ? " / " + m.cal + "kcal" : ""}</span>
                 <button onclick="deleteMealById('${m.id}')" style="padding:4px 8px; font-size:12px; background:#f2dede;">削</button>
             </div>`;
                 });
-                html += `<div style="font-weight:bold; font-size:1.1em; color:#d9534f; text-align:right; margin-top:10px;">総塩分量: ${total.toFixed(1)}g</div>`;
+                html += `<div style="font-weight:bold; font-size:1.1em; color:#d9534f; text-align:right; margin-top:10px;">総塩分量: ${total.toFixed(1)}g${hasCal ? "　総カロリー: " + Math.round(totalCal) + "kcal" : ""}</div>`;
                 html += `</div>`;
             }
             document.getElementById("mealList").innerHTML = html;
@@ -1204,6 +1318,58 @@
             let displayDate = targetDate === new Date().toISOString().split("T")[0] ? "今日の合計" : `${targetDate}の合計`;
             document.getElementById("saltText").innerHTML =
                 `${displayDate}: <span class="total-salt">${total.toFixed(1)}g</span> / 上限値${limit.toFixed(1)}g`;
+            if (typeof drawCalMeter === "function") drawCalMeter();
+        }
+
+        // ===== カロリーメーター（追加機能） =====
+        // 新規キー: calLimit（1日の目標kcal）。meals の各項目に cal（kcal）を任意で持つ。
+        function initCalLimitOptions() {
+            let select = document.getElementById("calLimit");
+            if (!select) return;
+            let html = "";
+            for (let i = 1200; i <= 3000; i += 100) {
+                html += `<option value="${i}">${i}kcal</option>`;
+            }
+            select.innerHTML = html;
+            select.value = localStorage.getItem("calLimit") || "2000";
+        }
+
+        function saveCalLimit() {
+            localStorage.setItem("calLimit", document.getElementById("calLimit").value);
+        }
+
+        function drawCalMeter() {
+            let bar = document.getElementById("calBar");
+            if (!bar) return;
+            let meals = JSON.parse(localStorage.getItem("meals")) || [];
+            let mealDateInput = document.getElementById("mealDate").value;
+            let targetDate = mealDateInput || new Date().toISOString().split("T")[0];
+            let total = 0;
+            let counted = 0;
+            let items = 0;
+            meals.forEach(m => {
+                if (m.date === targetDate) {
+                    items++;
+                    if (m.cal != null) { total += Number(m.cal); counted++; }
+                }
+            });
+            let limit = parseFloat(localStorage.getItem("calLimit")) || 2000;
+            let maxScale = 3000;
+            let percent = Math.min(100, (total / maxScale) * 100);
+            bar.style.width = percent + "%";
+            let limitLine = document.getElementById("calLimitLine");
+            if (limitLine) limitLine.style.left = ((limit / maxScale) * 100) + "%";
+            if (total <= limit) {
+                bar.style.backgroundColor = "#5cb85c"; // 緑
+            } else if (total <= limit + 200) {
+                bar.style.backgroundColor = "#f0ad4e"; // 黄
+            } else {
+                bar.style.backgroundColor = "#d9534f"; // 赤
+            }
+            let displayDate = targetDate === new Date().toISOString().split("T")[0] ? "今日の合計" : `${targetDate}の合計`;
+            let note = (items > counted) ? `（カロリー未記録 ${items - counted}品目あり）` : "";
+            document.getElementById("calText").innerHTML =
+                `${displayDate}: ${Math.round(total)}kcal / 目標${limit}kcal${note}`;
         }
 
         // グラフ期間の初期値セットと更新用
@@ -1622,6 +1788,8 @@
                 String(today.getMonth() + 1).padStart(2, "0") + "-" +
                 String(today.getDate()).padStart(2, "0");
             document.getElementById("spDate").value = ymd;
+            if (typeof initCalLimitOptions === "function") initCalLimitOptions();
+            if (typeof drawCalMeter === "function") drawCalMeter();
         }
 
         function spSaveGasUrl() {
@@ -1768,13 +1936,12 @@
                 document.getElementById("spSaveWrap").style.display = "none";
                 return;
             }
-            let html = "<b>確認画面</b>（品名・塩分は修正できます）";
+            let html = "<b>確認画面</b>（品名・塩分・カロリーは修正できます）";
             spItems.forEach(function (it, i) {
                 const range = (it.saltMin != null && it.saltMax != null)
                     ? "目安 " + it.saltMin + "〜" + it.saltMax + "g" : "";
                 const conf = it.confidence ? "自信度: " + spEscapeHtml(it.confidence) : "";
                 const ref = [];
-                if (it.calories != null) ref.push(it.calories + "kcal");
                 if (it.protein != null) ref.push("たんぱく質" + it.protein + "g");
                 if (it.fat != null) ref.push("脂質" + it.fat + "g");
                 if (it.carbs != null) ref.push("炭水化物" + it.carbs + "g");
@@ -1787,6 +1954,7 @@
                 if (it.corrected) {
                     html += '<span style="font-size:0.85em; color:#3c763d;">※過去の修正を反映した初期値です</span><br>';
                 }
+                html += 'カロリー <input type="number" step="1" min="0" value="' + (it.calories != null ? Math.round(it.calories) : "") + '" onchange="spUpdateCal(' + i + ', this.value)" style="width:80px; background-color:#fff8e1;"> kcal<br>';
                 if (ref.length > 0) {
                     html += '<span style="font-size:0.85em; color:#777;">参考: ' + ref.join("／") + '</span><br>';
                 }
@@ -1796,6 +1964,9 @@
                 });
                 html += '</div>';
             });
+            const totalSalt = spItems.reduce(function (a, it) { return a + (Number(it.salt) || 0); }, 0);
+            const totalCal = spItems.reduce(function (a, it) { return a + (Number(it.calories) || 0); }, 0);
+            html += '<div style="font-weight:bold; text-align:right; margin-top:5px;">この食事の合計: 塩分 ' + totalSalt.toFixed(1) + 'g ／ ' + Math.round(totalCal) + 'kcal</div>';
             wrap.innerHTML = html;
             document.getElementById("spSaveWrap").style.display = "block";
         }
@@ -1803,6 +1974,12 @@
         function spUpdateName(i, value) {
             spItems[i].name = value.trim();
             spRenderResults(); // 品名変更で過去実績の照合をやり直す
+        }
+
+        function spUpdateCal(i, value) {
+            const v = parseFloat(value);
+            spItems[i].calories = isNaN(v) ? null : v;
+            spRenderResults();
         }
 
         function spUpdateSalt(i, value) {
@@ -1840,12 +2017,17 @@
             let meals = JSON.parse(localStorage.getItem("meals")) || [];
             const baseId = Date.now();
             targets.forEach(function (it, i) {
-                meals.push({
+                const entry = {
                     id: baseId + i,
                     date: dateVal,
                     desc: it.name,
                     salt: Math.round((Number(it.salt) || 0) * 10) / 10
-                });
+                };
+                if (it.calories != null && !isNaN(Number(it.calories))) entry.cal = Math.round(Number(it.calories));
+                if (it.protein != null) entry.protein = Number(it.protein);
+                if (it.fat != null) entry.fat = Number(it.fat);
+                if (it.carbs != null) entry.carbs = Number(it.carbs);
+                meals.push(entry);
             });
             localStorage.setItem("meals", JSON.stringify(meals));
 
