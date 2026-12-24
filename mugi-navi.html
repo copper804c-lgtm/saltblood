@@ -164,7 +164,7 @@
 
 <div id="safety">⚠️ 運転中の画面操作はやめてください。操作は必ず停車してから。声で操作できます。</div>
 <div id="notice"></div>
-<div id="map"><button id="btnFull" title="全画面表示">⛶</button><div id="version">v3.4 スポット登録・画面改善 2026-12-25</div></div>
+<div id="map"><button id="btnFull" title="全画面表示">⛶</button><div id="version">v3.5 地図タイル変更 2026-12-25</div></div>
 <button id="btnPanel">▲ メニューを開く</button>
 
 <div id="panel">
@@ -231,9 +231,9 @@ var $ = function (id) { return document.getElementById(id); };
 var map = null, myMarker = null, trackLine = null;
 try {
   map = L.map("map").setView([FALLBACK_POS.lat, FALLBACK_POS.lng], 13);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: "&copy; OpenStreetMap contributors"
+  L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: "地理院タイル"
   }).addTo(map);
   if (map.attributionControl) map.attributionControl.setPrefix(false);
   trackLine = L.polyline([], { color: "#ffb300", weight: 5 }).addTo(map);
