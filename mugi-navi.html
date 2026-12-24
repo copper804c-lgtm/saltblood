@@ -122,6 +122,17 @@
   #btnWeather { background: #1565c0; }
   .small button { font-size: 14px; min-height: 48px; background: #2a2e38; }
   #recState { font-size: 14px; color: #9aa0a6; text-align: center; }
+  #btnSpot { background: #2e7d32; }
+  #spotBox { background: #1d2027; border-radius: 12px; padding: 10px 12px; }
+  #spotBox .spotTitle { font-size: 15px; font-weight: bold; color: #ffb300; margin-bottom: 6px; }
+  #spotList { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+  .spotItem { display: flex; align-items: center; gap: 8px; background: #232733; border-radius: 10px; padding: 8px 10px; }
+  .spotItem .spotMain { flex: 1; min-width: 0; cursor: pointer; }
+  .spotItem .spotName { font-size: 16px; font-weight: bold; overflow-wrap: anywhere; }
+  .spotItem .spotSub { font-size: 12px; color: #9aa0a6; overflow-wrap: anywhere; }
+  .spotItem .spotDel { flex: none; width: auto; min-height: 40px; font-size: 14px; padding: 6px 12px; background: #5a2a2a; border-radius: 10px; }
+  .spotEmpty { font-size: 14px; color: #9aa0a6; }
+  .spotPin { font-size: 26px; line-height: 1; text-align: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
   #dimOverlay {
     display: none;
     position: fixed;
@@ -163,6 +174,14 @@
     <button id="btnWeather">🌤 天気を聞く</button>
   </div>
   <div id="recState">記録はまだ始まっていません</div>
+
+  <div class="row">
+    <button id="btnSpot">📍 現在地をスポット登録</button>
+  </div>
+  <div id="spotBox">
+    <div class="spotTitle">📍 登録スポット</div>
+    <div id="spotList"><div class="spotEmpty">まだ登録がありません</div></div>
+  </div>
 
   <div class="row small">
     <button id="btnJson">⬇ JSON保存</button>
@@ -227,6 +246,137 @@ function redrawTrack() {
   if (!trackLine) return;
   var pts = track.map(function (p) { return [p.lat, p.lng]; });
   trackLine.setLatLngs(pts);
+}
+
+
+// ====== スポット登録 ======
+// 保存先 localStorage キー: mugiNaviSpots（[{name,lat,lng,note,date}]）
+// URL登録の例: mugi-navi.html?spot_name=バイク館・にりんかん&spot_lat=33.808448&spot_lng=132.807089&spot_note=松山久米窪田
+// リンクを開くと自動登録され、URLのパラメータは消えます（重複登録はしません）。
+var spots = [];
+var spotMarkers = [];
+
+function loadSpots() {
+  try {
+    var raw = localStorage.getItem("mugiNaviSpots");
+    var data = raw ? JSON.parse(raw) : [];
+    spots = Array.isArray(data) ? data.filter(function (sp) {
+      return sp && typeof sp.name === "string" &&
+        isFinite(parseFloat(sp.lat)) && isFinite(parseFloat(sp.lng));
+    }).map(function (sp) {
+      return { name: sp.name, lat: parseFloat(sp.lat), lng: parseFloat(sp.lng),
+               note: sp.note || "", date: sp.date || "" };
+    }) : [];
+  } catch (e) { spots = []; }
+}
+
+function saveSpots() {
+  try { localStorage.setItem("mugiNaviSpots", JSON.stringify(spots)); } catch (e) {}
+}
+
+function escapeHtml(t) {
+  return String(t).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function drawSpots() {
+  if (!map) return;
+  spotMarkers.forEach(function (m) { map.removeLayer(m); });
+  spotMarkers = [];
+  spots.forEach(function (sp) {
+    var icon = L.divIcon({ className: "", html: '<div class="spotPin">📍</div>',
+                           iconSize: [30, 30], iconAnchor: [15, 28] });
+    var m = L.marker([sp.lat, sp.lng], { icon: icon }).addTo(map);
+    m.bindPopup("<b>" + escapeHtml(sp.name) + "</b>" +
+      (sp.note ? "<br>" + escapeHtml(sp.note) : "") +
+      "<br>" + sp.lat.toFixed(6) + ", " + sp.lng.toFixed(6));
+    spotMarkers.push(m);
+  });
+}
+
+function renderSpotList() {
+  var box = $("spotList");
+  if (!box) return;
+  if (!spots.length) {
+    box.innerHTML = '<div class="spotEmpty">まだ登録がありません</div>';
+    return;
+  }
+  box.innerHTML = "";
+  spots.forEach(function (sp, i) {
+    var item = document.createElement("div");
+    item.className = "spotItem";
+    var main = document.createElement("div");
+    main.className = "spotMain";
+    main.innerHTML = '<div class="spotName">📍 ' + escapeHtml(sp.name) + "</div>" +
+      '<div class="spotSub">' + sp.lat.toFixed(6) + ", " + sp.lng.toFixed(6) +
+      (sp.note ? " ／ " + escapeHtml(sp.note) : "") + "</div>";
+    main.addEventListener("click", function () {
+      if (map) {
+        map.setView([sp.lat, sp.lng], Math.max(map.getZoom(), 15));
+        if (spotMarkers[i]) spotMarkers[i].openPopup();
+      }
+    });
+    var del = document.createElement("button");
+    del.className = "spotDel";
+    del.textContent = "削除";
+    del.addEventListener("click", function () {
+      var removed = spots.splice(i, 1)[0];
+      saveSpots(); drawSpots(); renderSpotList();
+      showNotice("スポット「" + (removed ? removed.name : "") + "」を削除しました。");
+    });
+    item.appendChild(main);
+    item.appendChild(del);
+    box.appendChild(item);
+  });
+}
+
+// 追加できたら true、重複なら false
+function addSpot(name, lat, lng, note) {
+  lat = parseFloat(lat); lng = parseFloat(lng);
+  name = String(name || "").trim();
+  if (!name || !isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    showNotice("スポットの名前か座標が正しくありません。登録できませんでした。");
+    return false;
+  }
+  var dup = spots.some(function (sp) {
+    return sp.name === name && haversineKm(sp, { lat: lat, lng: lng }) < 0.1;
+  });
+  if (dup) {
+    showNotice("スポット「" + name + "」はもう登録済みやで（重複は作らへんかった）。");
+    return false;
+  }
+  var d = new Date();
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  spots.push({ name: name, lat: lat, lng: lng, note: String(note || ""),
+               date: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) });
+  saveSpots(); drawSpots(); renderSpotList();
+  showNotice("スポット「" + name + "」を登録したで！📍");
+  if (map) map.setView([lat, lng], Math.max(map.getZoom(), 15));
+  return true;
+}
+
+function handleSpotUrlParam() {
+  try {
+    var q = new URLSearchParams(location.search);
+    if (!q.has("spot_lat") && !q.has("spot_name")) return;
+    var name = q.get("spot_name") || "スポット";
+    addSpot(name, q.get("spot_lat"), q.get("spot_lng"), q.get("spot_note") || "");
+    // 再読み込みで再登録しないよう、URLからパラメータを消す
+    history.replaceState(null, "", location.pathname + location.hash);
+  } catch (e) { /* パラメータ処理に失敗しても通常起動 */ }
+}
+
+function registerCurrentSpot() {
+  if (!pos) {
+    showNotice("現在地がまだ取れてへんよ。位置情報を許可して、少し待ってからもう一回押してな。");
+    say("現在地がまだ取れてへんよ。少し待ってからもう一回押してな。");
+    return;
+  }
+  var name = prompt("スポットの名前を入れてな", "");
+  if (name === null) return;
+  if (!name.trim()) { showNotice("名前が空やったから、登録はやめといたよ。"); return; }
+  addSpot(name, pos.lat, pos.lng, "");
 }
 
 // ====== お知らせ（フォールバック案内） ======
@@ -676,6 +826,7 @@ $("dimOverlay").addEventListener("click", function () {
   $("dimOverlay").classList.remove("show");
 });
 $("btnClear").addEventListener("click", clearTrack);
+$("btnSpot").addEventListener("click", registerCurrentSpot);
 
 // ====== 全画面・横向きレイアウト ======
 function fixMapSize() { if (map) setTimeout(function () { map.invalidateSize(); }, 60); }
@@ -700,6 +851,10 @@ window.addEventListener("orientationchange", function () { setTimeout(fixMapSize
 window.addEventListener("resize", function () { fixMapSize(); });
 
 // ====== 起動 ======
+loadSpots();
+drawSpots();
+renderSpotList();
+handleSpotUrlParam();
 restoreTrack();
 updateStats();
 startWatch();
