@@ -20,10 +20,10 @@
   #safety {
     background: #b3261e;
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: bold;
     text-align: center;
-    padding: 8px 10px;
+    padding: 5px 8px;
     line-height: 1.4;
   }
   #notice {
@@ -34,7 +34,7 @@
     padding: 8px 12px;
     line-height: 1.5;
   }
-  #map { flex: 0 1 30%; min-height: 100px; width: 100%; background: #222; position: relative; }
+  #map { flex: 1 1 62%; min-height: 220px; width: 100%; background: #222; position: relative; }
   #btnFull {
     position: absolute; top: 8px; right: 8px; z-index: 1200;
     flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0;
@@ -71,61 +71,64 @@
     }
   }
   #panel {
-    flex: 1 1 auto;
+    flex: 0 1 31%;
+    max-height: 33dvh;
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 10px 12px 12px;
+    padding: 7px 10px 9px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
+  #panel > * { flex: none; }
   #stats {
     display: flex;
     justify-content: space-around;
     text-align: center;
     background: #1d2027;
     border-radius: 12px;
-    padding: 8px 4px;
+    padding: 5px 4px;
   }
-  .stat .num { font-size: 30px; font-weight: bold; line-height: 1.1; }
-  .stat .unit { font-size: 15px; color: #9aa0a6; }
-  .stat .label { font-size: 13px; color: #9aa0a6; }
+  .stat .num { font-size: 22px; font-weight: bold; line-height: 1.1; }
+  .stat .unit { font-size: 12px; color: #9aa0a6; }
+  .stat .label { font-size: 11px; color: #9aa0a6; }
   #bubble {
     background: #232733;
     border: 2px solid #ffb300;
     border-radius: 14px;
-    padding: 10px 14px;
-    font-size: 19px;
-    line-height: 1.5;
-    min-height: 50px;
+    padding: 7px 11px;
+    font-size: 16px;
+    line-height: 1.4;
+    min-height: 40px;
   }
-  #bubble .who { color: #ffb300; font-weight: bold; font-size: 14px; display: block; }
-  #heard { font-size: 13px; color: #9aa0a6; min-height: 16px; }
-  .row { display: flex; gap: 10px; }
+  #bubble .who { color: #ffb300; font-weight: bold; font-size: 12px; display: block; }
+  #heard { font-size: 12px; color: #9aa0a6; min-height: 0; }
+  #heard:empty { display: none; }
+  .row { display: flex; gap: 7px; flex-wrap: wrap; }
   button {
-    flex: 1;
+    flex: 1 1 150px;
     border: none;
-    border-radius: 14px;
-    font-size: 19px;
+    border-radius: 11px;
+    font-size: 16px;
     font-weight: bold;
-    padding: 16px 8px;
+    padding: 9px 7px;
     color: #fff;
     cursor: pointer;
-    min-height: 58px;
+    min-height: 46px;
   }
   button:active { opacity: 0.75; }
-  #btnTalk { background: #e65100; font-size: 23px; min-height: 84px; }
+  #btnTalk { background: #e65100; font-size: 19px; min-height: 54px; flex: none; }
   #btnTalk.listening { background: #2e7d32; }
   #btnRec { background: #37474f; }
   #btnRec.on { background: #c62828; }
   #btnWeather { background: #1565c0; }
-  .small button { font-size: 14px; min-height: 48px; background: #2a2e38; }
+  .small button { font-size: 13px; min-height: 40px; flex: 1 1 120px; background: #2a2e38; }
   #recState { font-size: 14px; color: #9aa0a6; text-align: center; }
   #btnSpot { background: #2e7d32; }
   #spotBox { background: #1d2027; border-radius: 12px; padding: 10px 12px; }
   #spotBox .spotTitle { font-size: 15px; font-weight: bold; color: #ffb300; margin-bottom: 6px; }
-  #spotList { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+  #spotList { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
   .spotItem { display: flex; align-items: center; gap: 8px; background: #232733; border-radius: 10px; padding: 8px 10px; }
   .spotItem .spotMain { flex: 1; min-width: 0; cursor: pointer; }
   .spotItem .spotName { font-size: 16px; font-weight: bold; overflow-wrap: anywhere; }
@@ -133,6 +136,13 @@
   .spotItem .spotDel { flex: none; width: auto; min-height: 40px; font-size: 14px; padding: 6px 12px; background: #5a2a2a; border-radius: 10px; }
   .spotEmpty { font-size: 14px; color: #9aa0a6; }
   .spotPin { font-size: 26px; line-height: 1; text-align: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
+  #version {
+    position: absolute; left: 8px; bottom: 18px; z-index: 1200;
+    background: rgba(20,22,28,0.62); color: #ffd54f;
+    font-size: 11px; padding: 2px 7px; border-radius: 999px; pointer-events: none;
+  }
+  #spotBox summary { cursor: pointer; list-style: none; }
+  #spotBox summary::-webkit-details-marker { display: none; }
   #dimOverlay {
     display: none;
     position: fixed;
@@ -154,7 +164,7 @@
 
 <div id="safety">⚠️ 運転中の画面操作はやめてください。操作は必ず停車してから。声で操作できます。</div>
 <div id="notice"></div>
-<div id="map"><button id="btnFull" title="全画面表示">⛶</button></div>
+<div id="map"><button id="btnFull" title="全画面表示">⛶</button><div id="version">v3.4 スポット登録・画面改善 2026-12-25</div></div>
 <button id="btnPanel">▲ メニューを開く</button>
 
 <div id="panel">
@@ -178,10 +188,10 @@
   <div class="row">
     <button id="btnSpot">📍 現在地をスポット登録</button>
   </div>
-  <div id="spotBox">
-    <div class="spotTitle">📍 登録スポット</div>
+  <details id="spotBox">
+    <summary class="spotTitle">📍 登録スポット（タップで開く）</summary>
     <div id="spotList"><div class="spotEmpty">まだ登録がありません</div></div>
-  </div>
+  </details>
 
   <div class="row small">
     <button id="btnJson">⬇ JSON保存</button>
