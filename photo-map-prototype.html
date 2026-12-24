@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>写真地図 試作｜むぎナビ→TDW</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#12141a;color:#f2f3f5}
+header{padding:10px 12px;background:#1d2027}h1{font-size:18px;margin:0 0 4px}.sub{font-size:13px;color:#9aa0a6;line-height:1.5}
+#map{height:46dvh;min-height:260px;background:#222}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#1d2027}
+button{background:#2b6cb0;color:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:15px;cursor:pointer}
+.offscreen-input{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+#help{padding:0 12px 8px;font-size:13px;color:#9aa0a6;line-height:1.6;background:#1d2027}
+button.alt{background:#3a3f4d}button.go{background:#1a7f4b}
+#status{padding:8px 12px;font-size:14px;color:#ffe082;min-height:20px}
+#list{display:flex;flex-direction:column;gap:8px;padding:0 12px 16px}
+.card{display:flex;gap:10px;background:#232733;border-radius:12px;padding:8px;align-items:flex-start}
+.card.sel{outline:2px solid #ffb300}.card img{width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none;background:#333}
+.card .body{flex:1;min-width:0}.card input,.card textarea{width:100%;background:#171a21;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-size:15px;margin-bottom:6px}
+.meta{font-size:12px;color:#9aa0a6;line-height:1.5;overflow-wrap:anywhere}.warn{color:#ffb300}
+.pin img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.6)}
+.pop img{max-width:240px;width:100%;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>📷 写真地図 試作（むぎナビ→TDW）</h1>
+<div class="sub">写真を選ぶとEXIFのGPSを読んで地図に貼ります。GPSが無い写真は「場所未定」になるので、カードを選んで地図をタップすると置けます。最後にTDW用JSONを書き出して、TDWの「ファイル取り込み」で読み込めます。写真はこの画面の中だけにあり、書き出しJSONに縮小版（長辺1400px）が入ります。</div>
+</header>
+<div id="map"></div>
+<div class="bar">
+<button type="button" id="btnPhoto">📷 写真を選ぶ</button>
+<button type="button" id="btnSpot" class="alt">📍 スポットJSON（むぎ補完）</button>
+<input id="photoInput" class="offscreen-input" type="file" accept="image/*" multiple>
+<input id="spotInput" class="offscreen-input" type="file" accept=".json,application/json" multiple>
+<button id="btnTdw" class="go">⬇ TDW用JSONを書き出す</button>
+<button id="btnSpots" class="alt">⬇ 写真スポットJSON（写真なし）</button>
+<label style="align-self:center;font-size:14px"><input type="checkbox" id="chkTrack"> 地点を直線で結んで軌跡にする（概略）</label>
+</div>
+<div id="status">まず写真を選んでね。</div>
+<div id="help">※「写真を選ぶ」を押しても写真一覧が開かない場合は、この画面（アプリ内プレビュー）がファイル選択に対応していないことがあります。その時は、Chromeでこのページを開くか、saltbloodに photo-map.html として置いた版をChromeで開いてね。</div>
+<div id="list"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+var items=[]; // {id,name,memo,time,date,lat,lng,source,photo(dataURL),fileName}
+var selectedId=null, markers={};
+var map=L.map("map").setView([33.84,132.79],12);
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{attribution:"地理院タイル",maxZoom:18}).addTo(map);
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function status(t){$("status").textContent=t}
+function uid(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+// ---- EXIF (JPEG APP1 / TIFF) 最小パーサ: GPS緯度経度 + DateTimeOriginal ----
+function parseExif(buf){
+  var v=new DataView(buf);
+  if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return null;
+  var off=2;
+  while(off+4<=v.byteLength){
+    var marker=v.getUint16(off), len=v.getUint16(off+2);
+    if(marker===0xFFE1&&off+10<=v.byteLength&&v.getUint32(off+4)===0x45786966){ // "Exif"
+      return parseTiff(v,off+10);
+    }
+    if((marker&0xFF00)!==0xFF00||len<2)break;
+    off+=2+len;
+  }
+  return null;
+}
+function parseTiff(v,base){
+  var le=v.getUint16(base)===0x4949; // II
+  function u16(o){return v.getUint16(base+o,le)}
+  function u32(o){return v.getUint32(base+o,le)}
+  var typeSize={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+  function readIFD(off){
+    var out={},n=u16(off);
+    for(var i=0;i<n;i++){
+      var e=off+2+i*12,tag=u16(e),type=u16(e+2),count=u32(e+4);
+      var size=(typeSize[type]||1)*count;
+      var valOff=size<=4?e+8:u32(e+8);
+      out[tag]={type:type,count:count,off:valOff};
+    }
+    return out;
+  }
+  function rationals(entry){
+    var r=[];if(!entry)return r;
+    for(var i=0;i<entry.count;i++){
+      var num=u32(entry.off+i*8),den=u32(entry.off+i*8+4);
+      r.push(den?num/den:0);
+    }
+    return r;
+  }
+  function ascii(entry){
+    if(!entry)return "";
+    var s="";for(var i=0;i<entry.count;i++){var c=v.getUint8(base+entry.off+i);if(!c)break;s+=String.fromCharCode(c)}
+    return s;
+  }
+  try{
+    var ifd0=readIFD(u32(4)),result={};
+    if(ifd0[0x8769]){ // Exif IFD
+      var ex=readIFD(u32(ifd0[0x8769].off));
+      result.dateTime=ascii(ex[0x9003])||ascii(ifd0[0x0132]);
+    }else result.dateTime=ascii(ifd0[0x0132]);
+    if(ifd0[0x8825]){ // GPS IFD
+      var gps=readIFD(u32(ifd0[0x8825].off));
+      var latR=rationals(gps[2]),lngR=rationals(gps[4]);
+      if(latR.length>=3&&lngR.length>=3){
+        var lat=latR[0]+latR[1]/60+latR[2]/3600;
+        var lng=lngR[0]+lngR[1]/60+lngR[2]/3600;
+        if(ascii(gps[1]).charAt(0)==="S")lat=-lat;
+        if(ascii(gps[3]).charAt(0)==="W")lng=-lng;
+        if(isFinite(lat)&&isFinite(lng)&&(lat!==0||lng!==0)){result.lat=lat;result.lng=lng}
+      }
+    }
+    return result;
+  }catch(e){return null}
+}
+
+function resizePhoto(file){
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onerror=reject;
+    reader.onload=function(){
+      var img=new Image();
+      img.onerror=reject;
+      img.onload=function(){
+        var MAX=1400,w=img.width,h=img.height; // TDW resizePhoto と同じ
+        if(w>MAX||h>MAX){if(w>h){h=Math.round(h*MAX/w);w=MAX}else{w=Math.round(w*MAX/h);h=MAX}}
+        var c=document.createElement("canvas");c.width=w;c.height=h;
+        c.getContext("2d").drawImage(img,0,0,w,h);
+        resolve(c.toDataURL("image/jpeg",0.82));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function fmtTime(exifDate,file){
+  // EXIF "2026:12:24 12:28:42" → {date:"2026-12-24",time:"12:28"}
+  var m=/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(exifDate||"");
+  if(m)return{date:m[1]+"-"+m[2]+"-"+m[3],time:m[4]+":"+m[5]};
+  var d=new Date(file.lastModified||Date.now());
+  function p(n){return String(n).padStart(2,"0")}
+  return{date:d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()),time:p(d.getHours())+":"+p(d.getMinutes())};
+}
+
+$("btnPhoto").addEventListener("click",function(){
+  status("写真一覧を開くよ。開かない場合は、Chromeでこのページを開いてね（下の案内も見てね）。");
+  $("photoInput").click();
+});
+$("btnSpot").addEventListener("click",function(){
+  status("ファイル一覧を開くよ。開かない場合は、Chromeでこのページを開いてね（下の案内も見てね）。");
+  $("spotInput").click();
+});
+$("photoInput").addEventListener("change",async function(e){
+  var files=Array.from(e.target.files||[]);e.target.value="";
+  var placed=0,unplaced=0;
+  for(var f of files){
+    try{
+      var buf=await f.arrayBuffer();
+      var ex=parseExif(buf)||{};
+      var photo=await resizePhoto(f);
+      var t=fmtTime(ex.dateTime,f);
+      var hasGps=typeof ex.lat==="number";
+      items.push({id:uid(),name:f.name.replace(/\.[^.]+$/,""),memo:"",date:t.date,time:t.time,
+        lat:hasGps?ex.lat:null,lng:hasGps?ex.lng:null,
+        source:hasGps?"EXIF GPS":"場所未定（地図タップ／スポットJSONで補完）",
+        photo:photo,fileName:f.name});
+      hasGps?placed++:unplaced++;
+    }catch(err){console.warn(f.name,err)}
+  }
+  render();
+  status("写真"+files.length+"枚を取り込んだよ（地図に置けた "+placed+"枚／場所未定 "+unplaced+"枚）。場所未定はカードを選んで地図をタップしてね。");
+});
+
+$("spotInput").addEventListener("change",async function(e){
+  var files=Array.from(e.target.files||[]);e.target.value="";
+  var added=0,assigned=0;
+  for(var f of files){
+    try{
+      var data=JSON.parse(await f.text());
+      var arr=Array.isArray(data)?data:[data];
+      for(var s of arr){
+        var lat=Number(s.lat),lng=Number(s.lng!=null?s.lng:s.lon);
+        if(!isFinite(lat)||!isFinite(lng))continue;
+        var target=items.find(function(it){return it.id===selectedId&&it.lat==null})
+                ||items.find(function(it){return it.lat==null});
+        if(target){ // 場所未定の写真に座標と名前を補完
+          target.lat=lat;target.lng=lng;target.source="むぎ補完JSON";
+          if(s.name)target.name=s.name;
+          if(s.note&&!target.memo)target.memo=s.note;
+          assigned++;
+        }else{
+          items.push({id:uid(),name:s.name||"スポット",memo:s.note||"",date:s.date||"",time:s.time||"",
+            lat:lat,lng:lng,source:"むぎ補完JSON",photo:null,fileName:""});
+          added++;
+        }
+      }
+    }catch(err){console.warn(f.name,err)}
+  }
+  render();
+  status("スポットJSONを取り込んだよ（写真に補完 "+assigned+"件／地点として追加 "+added+"件）。");
+});
+
+map.on("click",function(e){
+  var it=items.find(function(x){return x.id===selectedId});
+  if(it&&it.lat==null){
+    it.lat=e.latlng.lat;it.lng=e.latlng.lng;it.source="地図タップ（手動）";
+    render();status("「"+it.name+"」を地図に置いたよ。ピンはドラッグで微調整できるよ。");
+  }
+});
+
+function render(){
+  Object.values(markers).forEach(function(m){map.removeLayer(m)});markers={};
+  var bounds=[];
+  items.forEach(function(it){
+    if(it.lat==null)return;
+    var icon=L.divIcon({className:"pin",html:it.photo?'<img src="'+it.photo+'">':"📍",iconSize:[44,44],iconAnchor:[22,22]});
+    var m=L.marker([it.lat,it.lng],{icon:icon,draggable:true}).addTo(map);
+    m.bindPopup('<div class="pop">'+(it.photo?'<img src="'+it.photo+'">':"")+
+      "<b>"+esc(it.name)+"</b><br>"+esc(it.date+" "+it.time)+"<br>"+
+      it.lat.toFixed(6)+", "+it.lng.toFixed(6)+"<br>"+esc(it.source)+
+      (it.memo?"<br>"+esc(it.memo):"")+"</div>");
+    m.on("dragend",function(){var ll=m.getLatLng();it.lat=ll.lat;it.lng=ll.lng;it.source+="（ドラッグ調整）";render()});
+    markers[it.id]=m;bounds.push([it.lat,it.lng]);
+  });
+  if(bounds.length)map.fitBounds(bounds,{padding:[30,30],maxZoom:15});
+  var list=$("list");list.innerHTML="";
+  items.slice().sort(function(a,b){return(a.date+a.time).localeCompare(b.date+b.time)}).forEach(function(it){
+    var card=document.createElement("div");
+    card.className="card"+(it.id===selectedId?" sel":"");
+    card.innerHTML=(it.photo?'<img src="'+it.photo+'">':'<div style="width:76px;text-align:center;font-size:34px">📍</div>')+
+      '<div class="body"><input value="'+esc(it.name)+'" aria-label="地点名">'+
+      '<textarea rows="2" placeholder="メモ（感想など）">'+esc(it.memo)+"</textarea>"+
+      '<div class="meta">'+esc(it.date+" "+it.time)+"｜"+
+      (it.lat==null?'<span class="warn">場所未定：このカードを選んで地図をタップ</span>':it.lat.toFixed(6)+", "+it.lng.toFixed(6))+
+      "｜"+esc(it.source)+"</div></div>";
+    card.addEventListener("click",function(){selectedId=it.id;render();
+      if(it.lat!=null){map.setView([it.lat,it.lng],15);markers[it.id]&&markers[it.id].openPopup()}});
+    var nameInput=card.querySelector("input"),memoInput=card.querySelector("textarea");
+    nameInput.addEventListener("input",function(){it.name=nameInput.value});
+    memoInput.addEventListener("input",function(){it.memo=memoInput.value});
+    [nameInput,memoInput].forEach(function(el){el.addEventListener("click",function(ev){ev.stopPropagation()})});
+    list.appendChild(card);
+  });
+}
+
+function download(name,text){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+}
+function placedSorted(){
+  return items.filter(function(it){return it.lat!=null})
+    .sort(function(a,b){return(a.date+a.time).localeCompare(b.date+b.time)});
+}
+$("btnTdw").addEventListener("click",function(){
+  var pts=placedSorted();
+  if(!pts.length){status("地図に置けた地点がまだ無いよ。写真を選んで場所を決めてね。");return}
+  var date=pts[0].date||new Date().toISOString().slice(0,10);
+  // TDWプロジェクトJSON形式（tdw.html parseJsonFile: data.points && data.track）
+  var data={
+    title:date+" 写真地図の日記",
+    subtitle:"写真地図 試作から書き出し",
+    stats:{start:pts[0].time||"",end:pts[pts.length-1].time||"",distance:"",area:""},
+    overview:"",overviewNote:"",
+    track:$("chkTrack").checked?pts.map(function(p){return[p.lat,p.lng]}):[],
+    trackTimes:$("chkTrack").checked?pts.map(function(p){return p.time||""}):[],
+    points:pts.map(function(p){return{
+      name:p.name,lat:p.lat,lon:p.lng,time:p.time||"",
+      desc:"座標の出どころ: "+p.source,memo:p.memo||"",
+      photos:p.photo?[p.photo]:[],videos:[]}})
+  };
+  download("tdw-"+date+"-photo-diary.json",JSON.stringify(data));
+  status("TDW用JSONを書き出したよ（地点"+pts.length+"件）。TDWの「ファイル取り込み」で読み込んでね。");
+});
+$("btnSpots").addEventListener("click",function(){
+  var pts=placedSorted();
+  download("photo-spots.json",JSON.stringify(pts.map(function(p){return{
+    name:p.name,lat:p.lat,lng:p.lng,date:p.date,time:p.time,note:p.memo,source:p.source,fileName:p.fileName}}),null,2));
+  status("写真スポットJSON（写真データなし・軽量）を書き出したよ。");
+});
+render();
+</script>
+</body>
+</html>
