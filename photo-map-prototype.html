@@ -8,7 +8,17 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#12141a;color:#f2f3f5}
 header{padding:10px 12px;background:#1d2027}h1{font-size:18px;margin:0 0 4px}.sub{font-size:13px;color:#9aa0a6;line-height:1.5}
+.mapwrap{position:relative}
 #map{height:46dvh;min-height:260px;background:#222}
+#tileToggle{position:absolute;top:10px;right:10px;z-index:1000;background:rgba(29,32,39,.92);padding:9px 12px;font-size:14px;border:1px solid #555}
+#loading{position:absolute;inset:0;z-index:1001;display:none;align-items:center;justify-content:center;background:rgba(10,12,16,.55);pointer-events:none}
+#loading.on{display:flex}
+#loading .box{background:#1d2027;border:1px solid #555;border-radius:14px;padding:18px 22px;font-size:17px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#loading .spin{display:inline-block;width:22px;height:22px;border:3px solid #555;border-top-color:#ffe082;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-5px;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadingBar{width:220px;height:8px;background:#333;border-radius:4px;margin:12px auto 0;overflow:hidden}
+#loadingFill{height:100%;width:0;background:#ffe082;transition:width .2s}
+button:disabled{opacity:.5;cursor:wait}
 .bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#1d2027}
 button{background:#2b6cb0;color:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:15px;cursor:pointer}
 .offscreen-input{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0}
@@ -29,7 +39,11 @@ button.alt{background:#3a3f4d}button.go{background:#1a7f4b}
 <h1>📷 写真地図 試作（むぎナビ→TDW）</h1>
 <div class="sub">写真を選ぶとEXIFのGPSを読んで地図に貼ります。GPSが無い写真は「場所未定」になるので、カードを選んで地図をタップすると置けます。最後にTDW用JSONを書き出して、TDWの「ファイル取り込み」で読み込めます。写真はこの画面の中だけにあり、書き出しJSONに縮小版（長辺1400px）が入ります。</div>
 </header>
+<div class="mapwrap">
 <div id="map"></div>
+<button type="button" id="tileToggle" title="地図の見た目を切り替える">🗺 淡色地図</button>
+<div id="loading"><div class="box"><span class="spin"></span><span id="loadingText">読み込み中…</span><div id="loadingBar"><div id="loadingFill"></div></div></div></div>
+</div>
 <div class="bar">
 <button type="button" id="btnPhoto">📷 写真を選ぶ</button>
 <button type="button" id="btnSpot" class="alt">📍 スポットJSON（むぎ補完）</button>
@@ -40,7 +54,7 @@ button.alt{background:#3a3f4d}button.go{background:#1a7f4b}
 <label style="align-self:center;font-size:14px"><input type="checkbox" id="chkTrack"> 地点を直線で結んで軌跡にする（概略）</label>
 </div>
 <div id="status">まず写真を選んでね。</div>
-<div id="help">※「写真を選ぶ」を押しても写真一覧が開かない場合は、この画面（アプリ内プレビュー）がファイル選択に対応していないことがあります。その時は、Chromeでこのページを開くか、saltbloodに photo-map.html として置いた版をChromeで開いてね。</div>
+<div id="help">※「写真を選ぶ」を押しても写真一覧が開かない場合は、この画面（アプリ内プレビュー）がファイル選択に対応していないことがあります。その時は、Chromeでこのページを開くか、saltbloodに photo-map-prototype.html として置いた版をChromeで開いてね。</div>
 <div id="list"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -48,10 +62,34 @@ button.alt{background:#3a3f4d}button.go{background:#1a7f4b}
 var items=[]; // {id,name,memo,time,date,lat,lng,source,photo(dataURL),fileName}
 var selectedId=null, markers={};
 var map=L.map("map").setView([33.84,132.79],12);
-L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{attribution:"地理院タイル",maxZoom:18}).addTo(map);
+// 地理院タイル: 淡色(pale)は国道バッジ等の表示が抑えられ写真ピンが見やすい。標準(std)と切替可、選択を覚える
+var tileLayers={
+  pale:L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{attribution:"地理院タイル",maxZoom:18}),
+  std:L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{attribution:"地理院タイル",maxZoom:18})
+};
+var tileKind="pale";
+try{if(localStorage.getItem("photoMapTile")==="std")tileKind="std"}catch(e){}
+tileLayers[tileKind].addTo(map);
+function tileLabel(){document.getElementById("tileToggle").textContent=tileKind==="pale"?"🗺 淡色地図":"🗺 標準地図"}
+tileLabel();
+document.getElementById("tileToggle").addEventListener("click",function(){
+  map.removeLayer(tileLayers[tileKind]);
+  tileKind=tileKind==="pale"?"std":"pale";
+  tileLayers[tileKind].addTo(map);
+  try{localStorage.setItem("photoMapTile",tileKind)}catch(e){}
+  tileLabel();
+  status(tileKind==="pale"?"淡色地図にしたよ（写真ピンが見やすい方）。":"標準地図にしたよ（国道番号などがしっかり出る方）。");
+});
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function status(t){$("status").textContent=t}
+function nextFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
+function showLoading(text,ratio){
+  $("loadingText").textContent=text;
+  $("loadingFill").style.width=Math.round((ratio||0)*100)+"%";
+  $("loading").classList.add("on");
+}
+function hideLoading(){$("loading").classList.remove("on")}
 function uid(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 
 // ---- EXIF (JPEG APP1 / TIFF) 最小パーサ: GPS緯度経度 + DateTimeOriginal ----
@@ -157,8 +195,16 @@ $("btnSpot").addEventListener("click",function(){
 });
 $("photoInput").addEventListener("change",async function(e){
   var files=Array.from(e.target.files||[]);e.target.value="";
-  var placed=0,unplaced=0;
+  if(!files.length)return;
+  var placed=0,unplaced=0,done=0;
+  $("btnPhoto").disabled=true;
+  showLoading("読み込み中… 0/"+files.length+"枚",0);
+  status("写真を読み込んでるよ…（"+files.length+"枚）");
+  await nextFrame(); // 先に表示を出してから重い処理に入る
   for(var f of files){
+    showLoading("読み込み中… "+done+"/"+files.length+"枚（"+f.name+"）",done/files.length);
+    status("読み込み中… "+(done+1)+"/"+files.length+"枚目："+f.name);
+    await nextFrame(); // 1枚ごとにUI更新を挟み、固まって見えないようにする
     try{
       var buf=await f.arrayBuffer();
       var ex=parseExif(buf)||{};
@@ -171,7 +217,13 @@ $("photoInput").addEventListener("change",async function(e){
         photo:photo,fileName:f.name});
       hasGps?placed++:unplaced++;
     }catch(err){console.warn(f.name,err)}
+    done++;
+    showLoading("読み込み中… "+done+"/"+files.length+"枚",done/files.length);
+    render(); // 取り込めた分から地図とカードに出す
+    await nextFrame();
   }
+  hideLoading();
+  $("btnPhoto").disabled=false;
   render();
   status("写真"+files.length+"枚を取り込んだよ（地図に置けた "+placed+"枚／場所未定 "+unplaced+"枚）。場所未定はカードを選んで地図をタップしてね。");
 });
