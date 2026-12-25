@@ -60,7 +60,7 @@ button.alt{background:#3a3f4d}button.go{background:#1a7f4b}
 <script>
 "use strict";
 var items=[]; // {id,name,memo,time,date,lat,lng,source,photo(dataURL),fileName}
-var selectedId=null, markers={};
+var selectedId=null, markers={}, trackLine=null;
 var map=L.map("map").setView([33.84,132.79],12);
 // 地理院タイル: 淡色(pale)は国道バッジ等の表示が抑えられ写真ピンが見やすい。標準(std)と切替可、選択を覚える
 var tileLayers={
@@ -265,6 +265,30 @@ map.on("click",function(e){
   }
 });
 
+function drawTrack(){
+  if(trackLine){map.removeLayer(trackLine);trackLine=null}
+  if(!$("chkTrack").checked)return;
+  var pts=items.filter(function(it){return it.lat!=null})
+    .sort(function(a,b){return(a.date+a.time).localeCompare(b.date+b.time)});
+  if(pts.length<2)return;
+  var latlngs=pts.map(function(p){return[p.lat,p.lng]});
+  // 白い縁取り＋鮮明な赤線。タイルの上・写真ピンの下（overlayPane）でもはっきり見える
+  trackLine=L.layerGroup([
+    L.polyline(latlngs,{color:"#ffffff",weight:9,opacity:0.9}),
+    L.polyline(latlngs,{color:"#e91e63",weight:5,opacity:1})
+  ]).addTo(map);
+}
+$("chkTrack").addEventListener("change",function(){
+  drawTrack();
+  var n=items.filter(function(it){return it.lat!=null}).length;
+  if($("chkTrack").checked){
+    status(n>=2?"地点を直線で結んだよ（撮影時刻順・"+n+"地点）。TDW用JSONにも軌跡として入るよ。"
+              :"地点が2つ以上で線が引けるよ（いま地図に置けてるのは"+n+"地点）。写真をもう1枚置いてね。");
+  }else{
+    status("直線を消したよ。TDW用JSONにも軌跡は入らなくなるよ。");
+  }
+});
+
 function render(){
   Object.values(markers).forEach(function(m){map.removeLayer(m)});markers={};
   var bounds=[];
@@ -279,6 +303,7 @@ function render(){
     m.on("dragend",function(){var ll=m.getLatLng();it.lat=ll.lat;it.lng=ll.lng;it.source+="（ドラッグ調整）";render()});
     markers[it.id]=m;bounds.push([it.lat,it.lng]);
   });
+  drawTrack(); // 地点の追加・ドラッグ調整にも追従して線を引き直す
   if(bounds.length)map.fitBounds(bounds,{padding:[30,30],maxZoom:15});
   var list=$("list");list.innerHTML="";
   items.slice().sort(function(a,b){return(a.date+a.time).localeCompare(b.date+b.time)}).forEach(function(it){
