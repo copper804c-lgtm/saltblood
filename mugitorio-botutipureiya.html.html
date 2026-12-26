@@ -1,0 +1,2387 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>むぎトリオ・ぼっちプレイヤー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+color-scheme:light dark;
+--bg:#e8edf3; --panel:#ffffff; --panel2:#f2f5f9; --ink:#17202b; --muted:#5b6a7a;
+--line:#cfd9e4; --stage:#141d2e; --stage2:#1e2c44; --amber:#f2a81d; --amber-ink:#3a2703;
+--teal:#0e9594; --coral:#e4572e; --blue:#2f6fed; --good:#178a50;
+--tab-bg:#fbfcfe; --tab-line:#9fb0c2; --active:#fff3d6; --active-line:#f2a81d;
+--shadow:0 10px 28px rgba(20,35,60,.14); --radius:18px; --beat:.62s;
+}
+@media (prefers-color-scheme:dark){
+:root{
+--bg:#0d131d; --panel:#172130; --panel2:#1d293c; --ink:#eef3f9; --muted:#a7b6c7;
+--line:#304158; --stage:#0a101c; --stage2:#16233a; --tab-bg:#111b2a; --tab-line:#546a85;
+--active:#3a2d10; --shadow:0 10px 28px rgba(0,0,0,.4);
+}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+margin:0;background:var(--bg);color:var(--ink);
+font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 42px}
+
+/* ---------- stage ---------- */
+.stage{
+background:radial-gradient(900px 340px at 50% -90px,#33507e 0%,var(--stage2) 46%,var(--stage) 100%);
+color:#f4f7fc;border-radius:24px;padding:18px 16px 14px;box-shadow:var(--shadow);overflow:hidden;position:relative;
+}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;
+background:repeating-linear-gradient(90deg,#0a0f18 0 46px,#22334f 46px 48px)}
+.stage-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.stage-head h1{font-family:"M PLUS Rounded 1c",sans-serif;font-size:clamp(22px,4.6vw,36px);margin:0;letter-spacing:.02em}
+.stage-head h1 .accent{color:var(--amber)}
+.stage-head p{margin:0;color:#b9c8dc;font-weight:700;font-size:14px}
+.members{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin-top:6px}
+.member{text-align:center;min-width:0}
+.member svg{width:100%;max-width:230px;height:auto;display:block;margin:0 auto}
+.member .name{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:clamp(15px,3vw,20px)}
+.member .role{color:#b9c8dc;font-size:12.5px;font-weight:700;margin-bottom:12px}
+.member.you .name{color:var(--amber)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes stickL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-26deg)}}
+@keyframes stickR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(26deg)}}
+@keyframes strum{0%,100%{transform:rotate(0deg)}50%{transform:rotate(9deg)}}
+body.playing .member .bob{animation:bob var(--beat) ease-in-out infinite}
+body.playing .member.bassist .bob{animation-delay:calc(var(--beat)/2)}
+.stick{transform-origin:0 0}
+body.playing .stick-l{animation:stickL var(--beat) ease-in-out infinite}
+body.playing .stick-r{animation:stickR var(--beat) ease-in-out infinite;animation-delay:calc(var(--beat)/2)}
+.strum-arm{transform-origin:0 0}
+body.playing .strum-arm{animation:strum calc(var(--beat)/2) ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){body.playing .member .bob,body.playing .stick-l,body.playing .stick-r,body.playing .strum-arm{animation:none}}
+
+/* ---------- transport ---------- */
+.transport{
+position:sticky;top:8px;z-index:30;margin-top:14px;background:var(--panel);border:1px solid var(--line);
+border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;
+display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+}
+.play-btn{
+border:0;border-radius:999px;background:var(--amber);color:var(--amber-ink);
+font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:19px;
+padding:12px 26px;min-height:56px;box-shadow:0 6px 16px rgba(242,168,29,.45);
+}
+.play-btn:active{transform:translateY(1px)}
+body.playing .play-btn{background:var(--coral);color:#fff;box-shadow:0 6px 16px rgba(228,87,46,.4)}
+.now{display:flex;align-items:center;gap:14px;min-width:0;justify-content:center}
+.now .label{font-size:12px;font-weight:900;color:var(--muted);letter-spacing:.08em}
+.now-chord{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:clamp(38px,8vw,58px);line-height:1;min-width:1.6em;text-align:center}
+.next-chord{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:clamp(20px,4vw,28px);color:var(--muted)}
+.beats{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.beat-dot{width:14px;height:14px;border-radius:50%;background:var(--panel2);border:2px solid var(--line)}
+.beat-dot.on{background:var(--amber);border-color:var(--amber)}
+.beat-dot.count{background:var(--coral);border-color:var(--coral)}
+.bar-info{text-align:right;font-weight:800;color:var(--muted);font-size:13px;line-height:1.5;white-space:nowrap}
+.bar-info b{color:var(--ink);font-size:17px}
+.count-overlay{
+position:fixed;inset:0;display:none;place-items:center;z-index:60;pointer-events:none;
+font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:min(42vw,300px);color:var(--amber);
+text-shadow:0 10px 40px rgba(0,0,0,.45);
+}
+.count-overlay.show{display:grid}
+
+/* ---------- panels / controls ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.grid>*{min-width:0}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.panel h2{font-family:"M PLUS Rounded 1c",sans-serif;font-size:19px;margin:0 0 4px}
+.panel .sub{color:var(--muted);font-size:13.5px;font-weight:700;margin:0 0 12px;line-height:1.55}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:9px}
+.preset{
+text-align:left;border:2px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px;line-height:1.35;
+}
+.preset b{display:block;font-size:15.5px}
+.preset span{font-size:12.5px;color:var(--muted);font-weight:700}
+.preset[aria-pressed="true"]{border-color:var(--amber);background:var(--active)}
+.custom-row{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+.custom-row input{
+flex:1 1 220px;min-width:0;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;
+background:var(--tab-bg);font-weight:800;font-size:16px;letter-spacing:.04em;
+}
+.btn{
+border:2px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 16px;font-weight:900;
+}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.rec{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn[aria-pressed="true"]{border-color:var(--amber);background:var(--active)}
+.hint{font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.6;margin:9px 0 0}
+.error{color:var(--coral);font-weight:900;font-size:13.5px;min-height:1.2em;margin:6px 0 0}
+.ctl{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;gap:10px;align-items:center;margin:11px 0}
+.ctl label{font-weight:900;font-size:14px}
+.ctl output{font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--amber)}
+select{min-width:0;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--tab-bg);font-weight:800;padding:6px 10px;width:100%}
+.toggles{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.transpose{display:flex;align-items:center;gap:8px}
+.transpose .btn{min-width:48px;font-size:18px}
+.transpose output{font-weight:900;min-width:64px;text-align:center}
+.diagrams{display:flex;gap:18px;justify-content:center;align-items:flex-start;margin-top:6px}
+.diagram{text-align:center}
+.diagram .cap{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:19px}
+.diagram .cap small{display:block;font-size:11px;color:var(--muted);letter-spacing:.1em}
+.diagram.next{opacity:.75;transform:scale(.86);transform-origin:top center}
+
+/* ---------- score ---------- */
+.score-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:20px 2px 10px}
+.score-head h2{font-family:"M PLUS Rounded 1c",sans-serif;font-size:22px;margin:0}
+.score-head .tools{display:flex;gap:8px;flex-wrap:wrap}
+.legend{color:var(--muted);font-weight:700;font-size:13px;line-height:1.7;margin:0 2px 12px}
+.legend b{color:var(--ink)}
+.bars{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.bars{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1020px){.bars{grid-template-columns:repeat(3,1fr)}}
+.bar{
+background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:11px 12px 12px;
+transition:border-color .15s,background .15s;scroll-margin-top:150px;
+}
+.bar.active{border-color:var(--active-line);background:var(--active);box-shadow:0 8px 22px rgba(242,168,29,.25)}
+.bar-top{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+.bar-no{font-size:12px;font-weight:900;color:var(--muted);letter-spacing:.08em}
+.bar-chord{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:29px;line-height:1}
+.bar-fingering{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--muted);font-size:13px}
+.tab-label{font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin:9px 0 3px}
+.tab-label .who{color:var(--teal)}
+.tab-label .who.drum{color:var(--coral)}
+.tab{display:grid;background:var(--tab-bg);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 2px}
+.tab-row{display:grid;align-items:center}
+.tab-row .str{white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+.cell{
+position:relative;height:19px;display:grid;place-items:center;
+font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;font-weight:700;
+}
+.cell::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--tab-line)}
+.cell span{position:relative;background:var(--tab-bg);padding:0 2px;line-height:1}
+.bar.active .cell span{background:var(--active)}
+.cell.now::after{content:"";position:absolute;inset:1px 2px;border-radius:6px;background:rgba(242,168,29,.38)}
+.cell.now span{background:transparent}
+.strum-row{display:grid;margin:2px 0 0}
+.strum-cell{height:24px;display:grid;place-items:center;font-size:16px;font-weight:900;color:var(--blue);border-radius:6px}
+.strum-cell.now{background:rgba(47,111,237,.18)}
+.strum-cell .beatnum{font-size:10px;color:var(--muted);font-weight:800}
+.drum-cell{height:17px;display:grid;place-items:center;font-size:12px;color:var(--coral);border-radius:6px}
+.drum-cell.now{background:rgba(228,87,46,.16)}
+.drum-cell .off{color:var(--tab-line);font-size:9px}
+.progress{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;width:0;background:var(--amber);border-radius:99px}
+.footer-note{margin-top:22px;color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.8}
+.download{display:none;margin-top:12px}
+.download.show{display:block}
+.download a{
+display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:12px;
+background:var(--good);color:#fff;font-weight:900;text-decoration:none;
+}
+
+/* ---------- your part / lyrics ---------- */
+.part-badge{display:none;margin:-6px auto 12px;width:fit-content;background:var(--amber);color:var(--amber-ink);
+font-weight:900;font-size:12px;border-radius:999px;padding:3px 12px}
+.part-badge.show{display:block}
+.lyric-stage{display:none;margin-top:14px;background:var(--stage);color:#f4f7fc;border-radius:var(--radius);
+padding:16px 20px;box-shadow:var(--shadow);text-align:center}
+.lyric-stage.show{display:block}
+.lyric-stage .lyric-bar{font-size:12px;font-weight:900;letter-spacing:.12em;color:var(--amber)}
+.lyric-stage .lyric-now{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;
+font-size:clamp(24px,5.4vw,42px);line-height:1.35;margin:4px 0 2px;overflow-wrap:anywhere}
+.lyric-stage .lyric-next{color:#b9c8dc;font-weight:700;font-size:clamp(14px,2.6vw,18px);overflow-wrap:anywhere}
+.part-panel{margin-top:14px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.steps li{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:900;font-size:13.5px}
+.steps li b{color:var(--coral)}
+.segmented{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px}
+.segmented .btn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.part-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.part-actions select{width:auto;flex:0 1 190px}
+.rec-part-btn{border:0;border-radius:999px;background:var(--coral);color:#fff;
+font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:17px;padding:12px 24px;min-height:54px;
+box-shadow:0 6px 16px rgba(228,87,46,.4)}
+.rec-part-btn.recording{background:var(--ink);box-shadow:none}
+.file-btn{display:inline-flex;align-items:center;min-height:54px;cursor:pointer}
+.part-status{font-weight:900;font-size:14.5px;line-height:1.6;margin:12px 0 0;min-height:1.4em}
+.live-row{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap}
+.level{flex:1 1 180px;height:14px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.level i{display:block;height:100%;width:0;background:var(--good);border-radius:99px;transition:width .08s}
+.live-note{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:20px;min-width:7em}
+.live-note small{color:var(--muted);font-size:12px;font-weight:700}
+.melody-strip{display:none;flex-wrap:wrap;gap:8px;margin-top:14px}
+.melody-strip.show{display:flex}
+.melody-bar{background:var(--tab-bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:118px}
+.melody-bar .mb-head{font-size:11px;font-weight:900;color:var(--muted);letter-spacing:.06em}
+.melody-bar .mb-notes{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:17px;letter-spacing:.14em}
+.part-ctls{display:grid;grid-template-columns:1fr;gap:0 28px;margin-top:8px}
+@media(min-width:760px){.part-ctls{grid-template-columns:1fr 1fr}}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+textarea{
+width:100%;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--tab-bg);
+font:inherit;font-weight:700;font-size:16px;line-height:1.9;resize:vertical;min-height:150px;color:inherit;
+}
+.bar-lyric{font-weight:900;font-size:15px;background:var(--panel2);border-radius:9px;
+padding:5px 10px;margin-bottom:8px;overflow-wrap:anywhere}
+.bar.active .bar-lyric{background:rgba(242,168,29,.28)}
+.bar-lyric:empty{display:none}
+.title-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+.title-row label{font-weight:900;font-size:14px;white-space:nowrap}
+.title-row input{flex:1 1 200px;min-width:0;min-height:48px;border:2px solid var(--amber);border-radius:12px;
+padding:8px 12px;background:var(--active);font-weight:900;font-size:17px}
+.timeline{margin-top:14px}
+.timeline .tl-bar{height:12px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.timeline .tl-bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px}
+.timeline .tl-info{font-weight:900;font-size:13.5px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
+.track-list{display:grid;gap:12px;margin-top:16px}
+.track-card{border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--panel2)}
+.track-card.muted{opacity:.55}
+.track-head{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.track-head .tno{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;background:var(--teal);color:#fff;
+border-radius:999px;padding:3px 12px;font-size:13px;white-space:nowrap}
+.track-head input[type=text]{flex:1 1 140px;min-width:0;min-height:44px;border:2px solid var(--line);border-radius:10px;
+padding:6px 10px;background:var(--tab-bg);font-weight:900;font-size:15px}
+.track-head .tdur{font-weight:900;color:var(--muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.track-card canvas.wave{width:100%;height:52px;display:block;margin-top:9px;background:var(--tab-bg);
+border:1px solid var(--line);border-radius:10px}
+.track-ctls{display:grid;grid-template-columns:1fr;gap:0 24px;margin-top:4px}
+@media(min-width:760px){.track-ctls{grid-template-columns:1fr 1fr}}
+.nudge{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nudge .btn{min-height:40px;padding:6px 10px;font-size:13px}
+.track-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.track-actions .btn{min-height:42px;padding:7px 13px;font-size:13.5px}
+.export-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.export-btn{border:0;border-radius:999px;background:var(--good);color:#fff;font-family:"M PLUS Rounded 1c",sans-serif;
+font-weight:800;font-size:16px;padding:12px 22px;min-height:52px}
+.export-btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- video mode ---------- */
+body.video .settings,body.video .footer-note,body.video .legend{display:none}
+body.video .wrap{max-width:1280px}
+body.video .stage-head h1{font-size:clamp(28px,5vw,46px)}
+body.video .member svg{max-width:300px}
+body.video .now-chord{font-size:clamp(56px,11vw,92px)}
+@media(min-width:900px){body.video .bars{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:640px){
+.transport{grid-template-columns:1fr;justify-items:center;text-align:center}
+.bar-info{text-align:center}
+.members{gap:2px}
+.member .role{font-size:10.5px;white-space:nowrap}
+.member .name{white-space:nowrap;font-size:15px}
+.you-tag{display:none}
+.ctl{grid-template-columns:92px minmax(0,1fr) 48px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== stage ===== -->
+<header class="stage">
+<div class="stage-head">
+<h1>むぎ<span class="accent">トリオ</span>・ぼっちプレイヤー</h1>
+<p id="stageSongTitle">「青空フォーク」・ひとりでも、トリオで弾き語り。</p>
+</div>
+<div class="members">
+<div class="member bassist">
+<svg viewBox="0 0 220 190" role="img" aria-label="ベースを弾くむぎ">
+<g class="bob">
+<circle cx="104" cy="62" r="42" fill="#f6c177"/>
+<path d="M62 58a42 42 0 0 1 84 0l0-8a42 34 0 0 0-84 0z" fill="#7a4a21"/>
+<circle cx="88" cy="60" r="13" fill="none" stroke="#22334f" stroke-width="5"/>
+<circle cx="122" cy="60" r="13" fill="none" stroke="#22334f" stroke-width="5"/>
+<path d="M101 60h8" stroke="#22334f" stroke-width="5"/>
+<path d="M92 84q12 9 24 0" fill="none" stroke="#7a3b12" stroke-width="4" stroke-linecap="round"/>
+<path d="M70 104q34 16 68 0l6 22q-40 14-80 0z" fill="#e4572e"/>
+<path d="M64 122q40-14 80 0l8 58H56z" fill="#0e9594"/>
+<g transform="rotate(-24 110 150)">
+<ellipse cx="88" cy="152" rx="34" ry="25" fill="#8a4b1f"/>
+<ellipse cx="104" cy="146" rx="24" ry="18" fill="#a55d27"/>
+<rect x="112" y="140" width="86" height="9" rx="4" fill="#5b3413"/>
+<rect x="190" y="136" width="18" height="16" rx="4" fill="#3c220c"/>
+<path d="M58 146h140M58 151h140M58 156h140" stroke="#e8d9bd" stroke-width="1.6"/>
+</g>
+<circle cx="66" cy="140" r="11" fill="#f6c177"/>
+<circle cx="150" cy="118" r="11" fill="#f6c177"/>
+</g>
+</svg>
+<div class="name">むぎ</div>
+<div class="role">BASS<span class="you-tag">（ベース）</span></div>
+</div>
+
+<div class="member you">
+<svg viewBox="0 0 240 200" role="img" aria-label="ギターを弾くたっちゃん">
+<g class="bob">
+<circle cx="116" cy="58" r="44" fill="#f2b98a"/>
+<path d="M72 52a44 44 0 0 1 88 0l-6-20a48 30 0 0 0-76 0z" fill="#c9ced6"/>
+<circle cx="98" cy="58" r="14" fill="none" stroke="#22334f" stroke-width="5"/>
+<circle cx="134" cy="58" r="14" fill="none" stroke="#22334f" stroke-width="5"/>
+<path d="M112 58h8M84 54l-12-6M148 54l12-6" stroke="#22334f" stroke-width="5" stroke-linecap="round"/>
+<path d="M104 84q12 9 24 0" fill="none" stroke="#7a3b12" stroke-width="4" stroke-linecap="round"/>
+<path d="M70 108q46-16 92 0l8 66H62z" fill="#f2a81d"/>
+<path d="M86 112h60l-8 20H94z" fill="#e4572e"/>
+<g transform="rotate(-18 120 152)">
+<ellipse cx="96" cy="154" rx="40" ry="30" fill="#b06a2c"/>
+<ellipse cx="114" cy="148" rx="28" ry="22" fill="#c47c36"/>
+<circle cx="106" cy="150" r="11" fill="#3c220c"/>
+<rect x="126" y="142" width="88" height="10" rx="4" fill="#5b3413"/>
+<rect x="206" y="138" width="20" height="17" rx="4" fill="#3c220c"/>
+<path d="M62 146h152M62 151h152M62 156h152" stroke="#f3e5c8" stroke-width="1.6"/>
+</g>
+<g transform="translate(96 128)"><g class="strum-arm"><path d="M0 0q-16 22-6 40" fill="none" stroke="#f2b98a" stroke-width="15" stroke-linecap="round"/><circle cx="-6" cy="42" r="10" fill="#f2b98a"/></g></g>
+<circle cx="176" cy="118" r="11" fill="#f2b98a"/>
+</g>
+</svg>
+<div class="name">たっちゃん<span class="you-tag">（あなた）</span></div>
+<div class="role">GUITAR &amp; VOCAL<span class="you-tag">（弾き語り）</span></div>
+<div class="part-badge" id="partBadge">録音パート入り</div>
+</div>
+
+<div class="member drummer">
+<svg viewBox="0 0 220 190" role="img" aria-label="ドラムを叩くむぎ2号">
+<g class="bob">
+<circle cx="110" cy="56" r="40" fill="#f6c177"/>
+<path d="M70 52a40 40 0 0 1 80 0z" fill="#2f6fed"/>
+<rect x="66" y="48" width="88" height="10" rx="5" fill="#1d4fa8"/>
+<circle cx="94" cy="66" r="12" fill="none" stroke="#22334f" stroke-width="5"/>
+<circle cx="126" cy="66" r="12" fill="none" stroke="#22334f" stroke-width="5"/>
+<path d="M98 90q12 9 24 0" fill="none" stroke="#7a3b12" stroke-width="4" stroke-linecap="round"/>
+<path d="M72 104q38-14 76 0l6 44H66z" fill="#7c4dbd"/>
+<ellipse cx="40" cy="112" rx="30" ry="8" fill="#f2c94c"/>
+<ellipse cx="184" cy="104" rx="32" ry="8" fill="#f2c94c"/>
+<path d="M40 118v44M184 110v52" stroke="#8fa3ba" stroke-width="4"/>
+<ellipse cx="66" cy="140" rx="27" ry="10" fill="#e8edf3"/>
+<path d="M39 140v18a27 10 0 0 0 54 0v-18" fill="#b9c8dc"/>
+<circle cx="122" cy="150" r="34" fill="#22334f"/>
+<circle cx="122" cy="150" r="27" fill="#f4f7fc"/>
+<circle cx="122" cy="150" r="9" fill="#e4572e"/>
+<ellipse cx="168" cy="138" rx="22" ry="9" fill="#e8edf3"/>
+<path d="M146 138v16a22 9 0 0 0 44 0v-16" fill="#93a9c4"/>
+<g transform="translate(76 112)"><g class="stick stick-l"><path d="M0 0L-34 22" stroke="#d9a05b" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="0" r="10" fill="#f6c177"/></g></g>
+<g transform="translate(146 112)"><g class="stick stick-r"><path d="M0 0L36 14" stroke="#d9a05b" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="0" r="10" fill="#f6c177"/></g></g>
+</g>
+</svg>
+<div class="name">むぎ2号</div>
+<div class="role">DRUMS<span class="you-tag">（ドラム）</span></div>
+</div>
+</div>
+</header>
+
+<!-- ===== transport ===== -->
+<section class="transport" aria-label="演奏コントロール">
+<button id="playBtn" class="play-btn" type="button">▶ 演奏スタート</button>
+<div class="now">
+<div>
+<div class="label" style="text-align:center">いまのコード</div>
+<div id="nowChord" class="now-chord">—</div>
+<div class="beats" id="beats" aria-hidden="true">
+<span class="beat-dot"></span><span class="beat-dot"></span><span class="beat-dot"></span><span class="beat-dot"></span>
+</div>
+</div>
+<div>
+<div class="label">つぎ</div>
+<div id="nextChord" class="next-chord">—</div>
+</div>
+</div>
+<div class="bar-info">
+<div><b id="barInfo">- / -</b> 小節</div>
+<div id="loopInfo">0 周目</div>
+<div id="songInfo">青空フォーク</div>
+</div>
+</section>
+<div id="countOverlay" class="count-overlay" aria-hidden="true"></div>
+
+<!-- ===== lyrics stage ===== -->
+<section class="lyric-stage" id="lyricStage" aria-live="off">
+<div class="lyric-bar" id="lyricBar"></div>
+<div class="lyric-now" id="lyricNow"></div>
+<div class="lyric-next" id="lyricNext"></div>
+</section>
+
+<!-- ===== your part ===== -->
+<section class="panel part-panel settings" id="partPanel">
+<h2>たっちゃんのパートを入れて合奏</h2>
+<p class="sub">ギター・歌・鼻歌をその場で録音するか、音声ファイルを取り込むと、むぎのベースとむぎ2号のドラムに合わせて再生します。<b>最大5分まで、何トラックでも重ね録り</b>できます（例：1本目ギター、2本目歌、3本目鼻歌・コーラス）。鼻歌モードではメロディーを読み取って、楽器の音でも鳴らせます。</p>
+<ol class="steps">
+<li><b>1</b>　タイトルとコード進行を自分の曲に書き換える</li>
+<li><b>2</b>　録音する／ファイルを取り込む（重ねるたびにトラック追加）</li>
+<li><b>3</b>　トラックごとに音量・タイミングを細かく合わせる</li>
+<li><b>4</b>　「合奏をWAVで書き出す」で完成品をダウンロード</li>
+</ol>
+<div class="segmented" role="group" aria-label="パートの種類">
+<button class="btn" id="modeVoice" type="button" aria-pressed="true">ギター・歌</button>
+<button class="btn" id="modeHum" type="button" aria-pressed="false">鼻歌（メロディー化）</button>
+</div>
+<div class="part-actions">
+<button class="rec-part-btn" id="recPartBtn" type="button">● 伴奏に合わせて録音</button>
+<label class="btn file-btn" for="partFile">音声ファイルを取り込む</label>
+<input id="partFile" type="file" accept="audio/*" hidden>
+<select id="recLoops" aria-label="録音する長さ">
+<option value="1">1周分を録音</option>
+<option value="2">2周分を録音</option>
+<option value="4">4周分を録音</option>
+<option value="8">8周分を録音</option>
+<option value="16">16周分を録音</option>
+<option value="32">32周分を録音</option>
+<option value="max">5分まで録音（最大）</option>
+</select>
+</div>
+<p class="part-status" id="partStatus" role="status">まだパートは入っていません。録音するか、音声ファイルを選んでください。</p>
+<div class="live-row" id="liveRow" hidden>
+<div class="level" aria-hidden="true"><i id="levelBar"></i></div>
+<div class="live-note" id="liveNote"><small>マイク入力</small></div>
+</div>
+<div class="ctl" style="margin-top:14px">
+<label for="songRepeats">曲の長さ</label>
+<select id="songRepeats" aria-label="曲の長さ（周回数）">
+<option value="0" selected>ループ再生（止めるまで）</option>
+<option value="1">1周で終わる</option>
+<option value="2">2周で終わる</option>
+<option value="4">4周で終わる</option>
+<option value="8">8周で終わる</option>
+<option value="16">16周で終わる</option>
+<option value="32">32周で終わる</option>
+<option value="64">64周で終わる</option>
+</select>
+<output id="songLengthOut"></output>
+</div>
+<div class="timeline" aria-hidden="true">
+<div class="tl-bar"><i id="timelineFill"></i></div>
+<div class="tl-info" id="timelineInfo">再生位置 0:00</div>
+</div>
+<div class="melody-strip" id="melodyStrip" aria-label="読み取った鼻歌メロディー"></div>
+<div class="part-ctls">
+<div class="ctl">
+<label for="partVol">トラック1の音量</label>
+<input id="partVol" type="range" min="0" max="800" value="90">
+<output id="partVolOut">90</output>
+</div>
+<div class="ctl">
+<label for="melodyVol">鼻歌メロディー音</label>
+<input id="melodyVol" type="range" min="0" max="100" value="80">
+<output id="melodyVolOut">80</output>
+</div>
+<div class="ctl">
+<label for="partOffset">トラック1のタイミング</label>
+<input id="partOffset" type="range" min="-2" max="2" step="0.01" value="0">
+<output id="partOffsetOut">0.00秒</output>
+</div>
+<div class="toggles" style="margin-top:4px">
+<button class="btn" id="melodyToggle" type="button" aria-pressed="false" disabled>鼻歌メロディー音：なし</button>
+<button class="btn" id="fitToggle" type="button" aria-pressed="true">短いトラックをループ：あり</button>
+<button class="btn" id="clickToggle" type="button" aria-pressed="false">拍クリック音：なし</button>
+</div>
+</div>
+<div class="track-list" id="trackList" aria-label="重ねたトラック一覧"></div>
+<div class="export-row">
+<button class="export-btn" id="exportMixBtn" type="button">合奏をWAVで書き出す（最大5分）</button>
+<button class="btn" id="downloadPartBtn" type="button" disabled>トラック1をダウンロード（WAV）</button>
+<button class="btn" id="deletePartBtn" type="button" disabled>全部のトラックを消す</button>
+</div>
+<p class="hint">録音はカウントイン（4拍）のあと自動で始まり、選んだ長さで自動で止まります。途中で「ここで止めて取り込む」を押せば、その時点までで取り込めます。重ね録りのときは、前のトラックと伴奏を聞きながら録れます。伴奏がマイクに入らないよう、イヤホン・ヘッドホンの使用がおすすめです。<br>
+タイミング調整は<b>0.01秒単位</b>で細かく合わせられます。プラスで頭をカットして前に寄せ、マイナスで後ろにずらします。各トラックの「−0.10／−0.01／+0.01／+0.10」ボタンで微調整し、「合奏スタート」で聞きながら詰めてください。リズムが取りにくいときは「拍クリック音」を入れて録音すると合わせやすくなります（クリック音は書き出しには入りません）。キー変更に追従するのは鼻歌メロディー音だけで、録音した声・ギターは元のキーのままです。</p>
+</section>
+
+<div class="grid settings">
+<!-- ===== song ===== -->
+<section class="panel">
+<h2>曲（タイトルとコード進行）を決める</h2>
+<p class="sub">自分の歌・ギターを録音するときは、まずここで<b>タイトルとコード進行を自分の曲に書き換えて</b>ください。むぎとむぎ2号がその進行で伴奏するので、録音はその伴奏に合わせて重ねていけます。プリセットは練習用・たたき台です。</p>
+<div class="title-row">
+<label for="songTitleInput">曲のタイトル</label>
+<input id="songTitleInput" type="text" value="青空フォーク" maxlength="40" aria-label="曲のタイトル" autocomplete="off">
+</div>
+<div class="presets" id="presets"></div>
+<div class="custom-row">
+<input id="customInput" type="text" value="C G Am F" aria-label="コード進行を入力" autocomplete="off" spellcheck="false">
+<button id="customBtn" class="btn primary" type="button">この進行で演奏</button>
+</div>
+<p class="error" id="customError" role="alert"></p>
+<p class="hint">書き方：コードをスペースで区切るだけ。1コード＝1小節、最大32小節まで書けます（例：イントロ4小節＋Aメロ8小節＋サビ8小節…と並べれば1曲分になります）。例）<b>Am F C G</b> ／ <b>E7 A7 E7 B7</b> ／ 2拍ずつ替えたいときは <b>C/G</b> のように「/」でつなぐと1小節に2コード入ります（例：C/G Am/F）。書き換えたら「この進行で演奏」を押してください。タイトルはステージ・TAB譜・書き出したファイル名に使われます。</p>
+<div class="ctl" style="margin-top:16px">
+<label for="patternSel">リズム</label>
+<select id="patternSel">
+<option value="folk">フォーク 8ビート</option>
+<option value="rock">ロック 8ビート（ベース刻み）</option>
+<option value="blues">ブルース・シャッフル</option>
+<option value="ballad">バラード（ゆったり）</option>
+</select>
+<output></output>
+</div>
+<div class="ctl">
+<label>キー変更</label>
+<div class="transpose">
+<button class="btn" id="transposeDown" type="button" aria-label="半音下げる">−</button>
+<output id="transposeOut">原キー</output>
+<button class="btn" id="transposeUp" type="button" aria-label="半音上げる">＋</button>
+</div>
+<output></output>
+</div>
+<p class="hint">歌いにくい高さのときは、キーを上げ下げして声に合わせてください。TAB譜も一緒に変わります。</p>
+</section>
+
+<!-- ===== mixer / diagram ===== -->
+<section class="panel">
+<h2>音量と押さえ方</h2>
+<p class="sub">いまのコードと、つぎのコードの押さえ方です。先回りして指を準備しましょう。</p>
+<div class="diagrams">
+<div class="diagram"><div class="cap"><small>いま</small><span id="diagNowName">C</span></div><div id="diagNow"></div></div>
+<div class="diagram next"><div class="cap"><small>つぎ</small><span id="diagNextName">G</span></div><div id="diagNext"></div></div>
+</div>
+<div class="ctl">
+<label for="tempo">テンポ</label>
+<input id="tempo" type="range" min="50" max="180" step="1" value="96">
+<output id="tempoOut">96</output>
+</div>
+<div class="ctl">
+<label for="bassVol">むぎ（ベース）</label>
+<input id="bassVol" type="range" min="0" max="100" value="80">
+<output id="bassVolOut">80</output>
+</div>
+<div class="ctl">
+<label for="drumVol">むぎ2号（ドラム）</label>
+<input id="drumVol" type="range" min="0" max="100" value="75">
+<output id="drumVolOut">75</output>
+</div>
+<div class="ctl">
+<label for="guideVol">お手本ギター</label>
+<input id="guideVol" type="range" min="0" max="100" value="0">
+<output id="guideVolOut">0</output>
+</div>
+<div class="toggles">
+<button class="btn" id="countToggle" type="button" aria-pressed="true">カウントイン：あり</button>
+<button class="btn" id="followToggle" type="button" aria-pressed="true">TAB自動スクロール：あり</button>
+</div>
+<p class="hint">お手本ギターを上げると、ストロークのお手本が鳴ります。慣れたら0にして、自分のギターだけでトリオ完成です。</p>
+</section>
+
+<!-- ===== lyrics ===== -->
+<section class="panel">
+<h2>歌詞スペース</h2>
+<p class="sub">1行が1小節で進みます。演奏中はいまの行が大きく表示され、TAB譜の小節にも歌詞が入ります。行数が小節数より多いときは、次の周に続きが表示されます。空行は間奏として扱います。</p>
+<textarea id="lyricsInput" rows="6" placeholder="ここに歌詞を書いてね（1行＝1小節）&#10;例）&#10;朝の光に　ギターを鳴らして&#10;むぎと一緒に　歌い出そう" aria-label="歌詞を入力"></textarea>
+<div class="toggles">
+<button class="btn" id="clearLyricsBtn" type="button">歌詞を消す</button>
+</div>
+<p class="hint">歌詞は「TAB譜をコピー」にも一緒に含まれます。動画用モードでも、いまの歌詞が大きく映ります。</p>
+</section>
+</div>
+
+<!-- ===== score ===== -->
+<div class="score-head">
+<h2>TAB譜（見ながら一緒に弾こう）</h2>
+<div class="tools">
+<button class="btn" id="videoBtn" type="button" aria-pressed="false">動画用モード</button>
+<button class="btn rec" id="recBtn" type="button">● 伴奏を録音してDL</button>
+<button class="btn" id="copyBtn" type="button">TAB譜をコピー</button>
+</div>
+</div>
+<p class="legend">
+<b>ギターTAB</b>：上から1弦（e）〜6弦（E）。数字＝押さえるフレット、×＝鳴らさない弦。<b>↓</b>ダウンストローク／<b>↑</b>アップストローク。<br>
+<b>ベースTAB</b>：むぎが弾く音（上からG・D・A・E弦）。<b>ドラム</b>：●が叩くところ（HH=ハイハット、SD=スネア、BD=バスドラム）。光っている小節が「いま」です。
+</p>
+<div class="download" id="downloadBox"></div>
+<main class="bars" id="bars" aria-label="TAB譜"></main>
+
+<p class="footer-note">
+動画にするときは「動画用モード」にして画面録画すると、ステージ・歌詞・TAB譜が大きく映ります。
+「合奏をWAVで書き出す」は、伴奏＋重ねた全トラック＋鼻歌メロディーを、選んだ曲の長さ（最大5分）で一気に書き出します。再生しながら録る必要はありません。「伴奏を録音してDL」（トラックを入れると「合奏を録音してDL」）は、聞きながらリアルタイムで録る方法です。
+</p>
+</div>
+
+<script>
+"use strict";
+/* ================= music data ================= */
+var NOTE_NAMES = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+var PC = {C:0,"C#":1,Db:1,D:2,"D#":3,Eb:3,E:4,F:5,"F#":6,Gb:6,G:7,"G#":8,Ab:8,A:9,"A#":10,Bb:10,B:11};
+
+/* open-chord fingerings, low E -> high e; -1 = mute */
+var FINGERINGS = {
+"C":[-1,3,2,0,1,0],"C7":[-1,3,2,3,1,0],"Cmaj7":[-1,3,2,0,0,0],"Cadd9":[-1,3,2,0,3,3],"Cm":[-1,3,5,5,4,3],
+"D":[-1,-1,0,2,3,2],"D7":[-1,-1,0,2,1,2],"Dm":[-1,-1,0,2,3,1],"Dm7":[-1,-1,0,2,1,1],"Dsus4":[-1,-1,0,2,3,3],"Dmaj7":[-1,-1,0,2,2,2],
+"E":[0,2,2,1,0,0],"E7":[0,2,0,1,0,0],"Em":[0,2,2,0,0,0],"Em7":[0,2,0,0,0,0],"Esus4":[0,2,2,2,0,0],
+"F":[1,3,3,2,1,1],"Fmaj7":[-1,-1,3,2,1,0],"F7":[1,3,1,2,1,1],"Fm":[1,3,3,1,1,1],
+"G":[3,2,0,0,0,3],"G7":[3,2,0,0,0,1],"Gmaj7":[3,2,0,0,0,2],"Gm":[3,5,5,3,3,3],
+"A":[-1,0,2,2,2,0],"A7":[-1,0,2,0,2,0],"Am":[-1,0,2,2,1,0],"Am7":[-1,0,2,0,1,0],"Asus4":[-1,0,2,2,3,0],"Amaj7":[-1,0,2,1,2,0],
+"B":[-1,2,4,4,4,2],"B7":[-1,2,1,2,0,2],"Bm":[-1,2,4,4,3,2],"Bm7":[-1,2,4,2,3,2],
+"F#m":[2,4,4,2,2,2],"C#m":[-1,4,6,6,5,4],"G#m":[4,6,6,4,4,4],"Bb":[-1,1,3,3,3,1],"Eb":[-1,-1,1,3,4,3]
+};
+var SHAPES_E = {"":[0,2,2,1,0,0],"m":[0,2,2,0,0,0],"7":[0,2,0,1,0,0],"m7":[0,2,0,0,0,0],"maj7":[0,2,1,1,0,0],"sus4":[0,2,2,2,0,0],"dim":[0,1,2,0,2,0]};
+var SHAPES_A = {"":[-1,0,2,2,2,0],"m":[-1,0,2,2,1,0],"7":[-1,0,2,0,2,0],"m7":[-1,0,2,0,1,0],"maj7":[-1,0,2,1,2,0],"sus4":[-1,0,2,2,3,0]};
+
+function parseChord(token){
+var m = /^([A-G])([#b]?)([^\/]*)$/.exec(token.trim());
+if(!m) return null;
+var rootName = m[1] + m[2];
+if(!(rootName in PC)) return null;
+var suffix = m[3] || "";
+if(!/^(m|maj|min|dim|aug|sus|add|[0-9]|\(|\))/.test(suffix) && suffix!== "") return null;
+var quality = "";
+if(/^maj/.test(suffix)) quality = "maj7";
+else if(/^m(?!aj)/.test(suffix) || /^min/.test(suffix)) quality = /7/.test(suffix)? "m7": "m";
+else if(/^dim/.test(suffix)) quality = "dim";
+else if(/^sus/.test(suffix)) quality = "sus4";
+else if(/7/.test(suffix)) quality = "7";
+return { name: rootName + suffix, rootPc: PC[rootName], suffix: suffix, quality: quality};
+}
+function transposeChord(ch, semis){
+var pc = ((ch.rootPc + semis) % 12 + 12) % 12;
+return { name: NOTE_NAMES[pc] + ch.suffix, rootPc: pc, suffix: ch.suffix, quality: ch.quality};
+}
+function fingering(ch){
+if(FINGERINGS[ch.name]) return FINGERINGS[ch.name].slice();
+var q = SHAPES_E[ch.quality]? ch.quality: "";
+var eFret = ((ch.rootPc - 4) % 12 + 12) % 12; /* E-shape barre position */
+var aFret = ((ch.rootPc - 9) % 12 + 12) % 12; /* A-shape barre position */
+if(eFret <= 7){
+return SHAPES_E[q].map(function(f){ return f + eFret;});
+}
+var shape = SHAPES_A[q] || SHAPES_A[""];
+return shape.map(function(f,i){
+if(i === 0) return aFret; /* barre across */
+return f + aFret;
+});
+}
+function fingeringText(ch){
+return fingering(ch).map(function(f){ return f < 0? "x": String(f);}).join("");
+}
+function chordTones(ch){
+var third = (ch.quality === "m" || ch.quality === "m7" || ch.quality === "dim")? 3: 4;
+var fifth = ch.quality === "dim"? 6: 7;
+return { root: ch.rootPc, third: (ch.rootPc + third) % 12, fifth: (ch.rootPc + fifth) % 12,
+sixth: (ch.rootPc + 9) % 12, seventh: (ch.rootPc + 10) % 12};
+}
+/* bass position for a pitch class: returns {string:0..3 (E,A,D,G), fret, midi} */
+function bassPos(pc, preferLow){
+var open = [28,33,38,43]; /* E A D G */
+var best = null;
+for(var s=0;s<4;s++){
+var fret = ((pc - open[s]) % 12 + 12) % 12;
+if(fret > 10) continue;
+var midi = open[s] + fret;
+var score = Math.abs(midi - (preferLow ? 35 : 38)) + fret * 0.4 + (fret === 0 ? 1 : 0);
+if(!best || score < best.score) best = { string:s, fret:fret, midi:midi, score:score};
+}
+return best;
+}
+
+/* ================= patterns ================= */
+/* steps are 8th notes: 0..7; beats are steps 0,2,4,6 */
+var PATTERNS = {
+folk: {
+label:"フォーク 8ビート", swing:0,
+kick:[0,4], snare:[2,6], hat:[0,1,2,3,4,5,6,7],
+strum:["↓","","↓","↑","","↑","↓","↑"],
+bassSteps:{0:"root",2:"fifth",4:"root",6:"fifth"}
+},
+rock: {
+label:"ロック 8ビート", swing:0,
+kick:[0,4], snare:[2,6], hat:[0,1,2,3,4,5,6,7],
+strum:["↓","↓","↓","↓","↓","↓","↓","↓"],
+bassSteps:{0:"root",1:"root",2:"root",3:"root",4:"root",5:"root",6:"root",7:"root"}
+},
+blues: {
+label:"ブルース・シャッフル", swing:0.34,
+kick:[0,4], snare:[2,6], hat:[0,1,2,3,4,5,6,7],
+strum:["↓","","↓","↑","↓","","↓","↑"],
+bassSteps:{0:"root",2:"third",4:"fifth",6:"sixth"}
+},
+ballad: {
+label:"バラード", swing:0,
+kick:[0], snare:[4], hat:[0,2,4,6],
+strum:["↓","","","","↓","","",""],
+bassSteps:{0:"root",4:"fifth"}
+}
+};
+
+var PRESETS = [
+{ id:"folk", title:"青空フォーク", desc:"C G Am F ・ 王道の循環", prog:"C G Am F", pattern:"folk", tempo:96},
+{ id:"kayou", title:"夕焼け歌謡", desc:"Am F C G … 8小節", prog:"Am F C G Am F Dm E7", pattern:"folk", tempo:88},
+{ id:"blues", title:"12小節ブルース", desc:"E7 A7 B7 ・ シャッフル", prog:"E7 A7 E7 E7 A7 A7 E7 E7 B7 A7 E7 B7", pattern:"blues", tempo:104},
+{ id:"rock", title:"3コード・ロック", desc:"A D E ・ 元気に刻む", prog:"A D E D", pattern:"rock", tempo:132},
+{ id:"ballad", title:"星空バラード", desc:"C Am F G ・ ゆったり", prog:"C Am F G", pattern:"ballad", tempo:72},
+{ id:"half", title:"2拍チェンジ練習", desc:"1小節に2コード", prog:"C/G Am/F C/G Am/F", pattern:"folk", tempo:92}
+];
+
+/* ================= state ================= */
+var state = {
+bars: [], /* [{chords:[ch] or [ch,ch]}] */
+baseProg: "C G Am F",
+transpose: 0,
+pattern: "folk",
+tempo: 96,
+songTitle: "青空フォーク",
+presetId: "folk",
+countIn: true,
+follow: true,
+playing: false,
+partMode: "voice", /* "voice" | "hum" */
+userPart: null, /* {buffer, kind, name, bars, loopDur} */
+melody: [], /* midi per 8th step, or null */
+melodyOn: false,
+partOffset: 0,
+fitLoop: true,
+recordingPart: false,
+tracks: [], /* layered takes, each up to 5 minutes */
+trackSeq: 0,
+songRepeats: 0, /* 0 = loop forever */
+clickOn: false
+};
+var MAX_SEC = 300; /* 5 minutes */
+function fmtTime(sec){
+sec = Math.max(0, Math.round(sec));
+return Math.floor(sec/60) + ":" + ("0" + (sec%60)).slice(-2);
+}
+function safeFileName(name){
+return (name || "mugi-trio").replace(/[\\/:*?"<>|]/g, "_").trim() || "mugi-trio";
+}
+function el(id){ return document.getElementById(id);}
+
+/* parse progression text -> bars or null */
+function parseProgression(text){
+var tokens = text.trim().split(/\s+/).filter(Boolean);
+if(!tokens.length || tokens.length > 32) return null;
+var bars = [];
+for(var i=0;i<tokens.length;i++){
+var parts = tokens[i].split("/");
+if(parts.length > 2) return null;
+var chords = [];
+for(var j=0;j<parts.length;j++){
+var ch = parseChord(parts[j]);
+if(!ch) return null;
+chords.push(transposeChord(ch, state.transpose));
+}
+bars.push({ chords: chords});
+}
+return bars;
+}
+function chordAt(barIdx, step){
+var bar = state.bars[barIdx];
+if(!bar) return null;
+return (bar.chords.length === 2 && step >= 4)? bar.chords[1]: bar.chords[0];
+}
+function barLabel(bar){
+return bar.chords.map(function(c){ return c.name;}).join(" / ");
+}
+
+/* ================= score rendering ================= */
+var GUITAR_STRINGS = ["e","B","G","D","A","E"]; /* top -> bottom */
+var BASS_STRINGS = ["G","D","A","E"];
+var DRUM_ROWS = [{k:"hat",label:"HH"},{k:"snare",label:"SD"},{k:"kick",label:"BD"}];
+
+function bassNotesForBar(bar){
+/* returns array of 4 beat entries: {pos} or null */
+var pat = PATTERNS[state.pattern];
+var out = [null,null,null,null];
+for(var beat=0;beat<4;beat++){
+var step = beat*2;
+var degree = pat.bassSteps[step];
+if(!degree){ out[beat] = null; continue;}
+var ch = chordAt(state.bars.indexOf(bar), step);
+var tones = chordTones(ch);
+out[beat] = bassPos(tones[degree], degree === "root");
+}
+return out;
+}
+
+function renderScore(){
+var host = el("bars");
+host.innerHTML = "";
+var pat = PATTERNS[state.pattern];
+state.bars.forEach(function(bar, bi){
+var card = document.createElement("article");
+card.className = "bar";
+card.id = "bar-" + bi;
+
+var top = document.createElement("div"); top.className = "bar-top";
+top.innerHTML = '<span class="bar-no">' + (bi+1) + '小節</span>' +
+'<span class="bar-chord"></span>' +
+'<span class="bar-fingering"></span>';
+top.querySelector(".bar-chord").textContent = barLabel(bar);
+top.querySelector(".bar-fingering").textContent =
+bar.chords.map(function(c){ return c.name + " " + fingeringText(c);}).join(" ");
+card.appendChild(top);
+var lyricDiv = document.createElement("div");
+lyricDiv.className = "bar-lyric";
+var lyricLine = lyricLines()[bi];
+lyricDiv.textContent = lyricLine? lyricLine.trim(): "";
+card.appendChild(lyricDiv);
+
+/* guitar TAB: 6 rows x 8 steps */
+var gl = document.createElement("div"); gl.className = "tab-label";
+gl.innerHTML = 'ギターTAB <span class="who">（あなた）</span>';
+card.appendChild(gl);
+var gtab = document.createElement("div"); gtab.className = "tab";
+for(var r=0;r<6;r++){
+var row = document.createElement("div"); row.className = "tab-row";
+row.style.gridTemplateColumns = "20px repeat(8,1fr)";
+var sName = document.createElement("span"); sName.className = "str"; sName.textContent = GUITAR_STRINGS[r];
+row.appendChild(sName);
+for(var step=0;step<8;step++){
+var cell = document.createElement("div");
+cell.className = "cell g-cell"; cell.dataset.step = step;
+var span = document.createElement("span");
+if(pat.strum[step]){
+var ch = chordAt(bi, step);
+var f = fingering(ch)[5-r];
+span.textContent = f < 0? "×": String(f);
+} else span.textContent = "";
+cell.appendChild(span); row.appendChild(cell);
+}
+gtab.appendChild(row);
+}
+card.appendChild(gtab);
+
+/* strum row */
+var srow = document.createElement("div"); srow.className = "strum-row";
+srow.style.gridTemplateColumns = "20px repeat(8,1fr)";
+srow.appendChild(document.createElement("span"));
+for(var s2=0;s2<8;s2++){
+var sc = document.createElement("div");
+sc.className = "strum-cell"; sc.dataset.step = s2;
+sc.innerHTML = pat.strum[s2]? pat.strum[s2]:
+(s2 % 2 === 0? '<span class="beatnum">' + (s2/2+1) + '</span>': "");
+srow.appendChild(sc);
+}
+card.appendChild(srow);
+
+/* bass TAB: 4 rows x 4 beats */
+var bl = document.createElement("div"); bl.className = "tab-label";
+bl.innerHTML = 'ベースTAB <span class="who">（むぎ）</span>';
+card.appendChild(bl);
+var notes = bassNotesForBar(bar);
+var btab = document.createElement("div"); btab.className = "tab";
+for(var br=0;br<4;br++){
+var brow = document.createElement("div"); brow.className = "tab-row";
+brow.style.gridTemplateColumns = "20px repeat(4,1fr)";
+var bs = document.createElement("span"); bs.className = "str"; bs.textContent = BASS_STRINGS[br];
+brow.appendChild(bs);
+for(var beat=0;beat<4;beat++){
+var bcell = document.createElement("div");
+bcell.className = "cell b-cell"; bcell.dataset.step = beat*2;
+var bspan = document.createElement("span");
+var note = notes[beat];
+if(note && note.string === 3-br) bspan.textContent = String(note.fret);
+bcell.appendChild(bspan); brow.appendChild(bcell);
+}
+btab.appendChild(brow);
+}
+card.appendChild(btab);
+
+/* drums */
+var dl = document.createElement("div"); dl.className = "tab-label";
+dl.innerHTML = 'ドラム <span class="who drum">（むぎ2号）</span>';
+card.appendChild(dl);
+var dtab = document.createElement("div"); dtab.className = "tab";
+DRUM_ROWS.forEach(function(dr){
+var drow = document.createElement("div"); drow.className = "tab-row";
+drow.style.gridTemplateColumns = "28px repeat(8,1fr)";
+var ds = document.createElement("span"); ds.className = "str"; ds.textContent = dr.label;
+drow.appendChild(ds);
+for(var step=0;step<8;step++){
+var dcell = document.createElement("div");
+dcell.className = "drum-cell"; dcell.dataset.step = step;
+dcell.innerHTML = pat[dr.k].indexOf(step) >= 0? "●": '<span class="off">・</span>';
+drow.appendChild(dcell);
+}
+dtab.appendChild(drow);
+});
+card.appendChild(dtab);
+
+var prog = document.createElement("div"); prog.className = "progress";
+prog.innerHTML = "<i></i>";
+card.appendChild(prog);
+host.appendChild(card);
+});
+updateNowDisplay(0, 0, true);
+}
+
+/* chord diagram SVG */
+function diagramSVG(ch){
+var f = fingering(ch); /* low->high */
+var frets = f.filter(function(x){ return x > 0;});
+var minF = frets.length? Math.min.apply(null, frets): 1;
+var maxF = frets.length? Math.max.apply(null, frets): 1;
+var start = (maxF <= 4)? 1: minF;
+var rows = Math.max(4, maxF - start + 1);
+var W = 132, H = 30 + rows*24 + 8, x0 = 22, dx = 17.6, y0 = 30, dy = 24;
+var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + ch.name + 'の押さえ方">';
+for(var i=0;i<6;i++){
+var x = x0 + i*dx;
+s += '<line x1="' + x + '" y1="' + y0 + '" x2="' + x + '" y2="' + (y0+rows*dy) + '" stroke="var(--tab-line)" stroke-width="1.6"/>';
+var mark = f[i] < 0? "×": (f[i] === 0? "○": "");
+if(mark) s += '<text x="' + x + '" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">' + mark + '</text>';
+}
+for(var r2=0;r2<=rows;r2++){
+var y = y0 + r2*dy;
+var w = (r2 === 0 && start === 1)? 5: 1.6;
+s += '<line x1="' + x0 + '" y1="' + y + '" x2="' + (x0+5*dx) + '" y2="' + y + '" stroke="var(--tab-line)" stroke-width="' + w + '"/>';
+}
+if(start > 1) s += '<text x="4" y="' + (y0+17) + '" font-size="12" font-weight="800" fill="var(--muted)">' + start + 'F</text>';
+for(var j=0;j<6;j++){
+if(f[j] > 0){
+var cx = x0 + j*dx, cy = y0 + (f[j]-start)*dy + dy/2;
+s += '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="var(--amber)"/>';
+}
+}
+s += "</svg>";
+return s;
+}
+
+function updateNowDisplay(barIdx, step, force){
+if(!state.bars.length) return;
+var ch = chordAt(barIdx, step);
+var nextBar = state.bars[(barIdx+1) % state.bars.length];
+var nextCh = (state.bars[barIdx].chords.length === 2 && step < 4)
+? state.bars[barIdx].chords[1]: nextBar.chords[0];
+if(force || el("nowChord").textContent!== ch.name){
+el("nowChord").textContent = ch.name;
+el("diagNowName").textContent = ch.name;
+el("diagNow").innerHTML = diagramSVG(ch);
+}
+if(force || el("nextChord").textContent!== nextCh.name){
+el("nextChord").textContent = nextCh.name;
+el("diagNextName").textContent = nextCh.name;
+el("diagNext").innerHTML = diagramSVG(nextCh);
+}
+el("barInfo").textContent = (barIdx+1) + " / " + state.bars.length;
+el("songInfo").textContent = state.songTitle;
+}
+
+/* ================= audio ================= */
+var AC = null, master, bassGain, drumGain, guideGain, userGain, melodyGain, recDest;
+function ensureAudio(){
+if(AC) { if(AC.state === "suspended") AC.resume(); return;}
+var Ctx = window.AudioContext || window.webkitAudioContext;
+AC = new Ctx();
+var comp = AC.createDynamicsCompressor();
+comp.threshold.value = -14; comp.ratio.value = 6;
+master = AC.createGain(); master.gain.value = 0.9;
+master.connect(comp); comp.connect(AC.destination);
+recDest = AC.createMediaStreamDestination();
+comp.connect(recDest);
+bassGain = AC.createGain(); bassGain.connect(master);
+drumGain = AC.createGain(); drumGain.connect(master);
+guideGain = AC.createGain(); guideGain.connect(master);
+userGain = AC.createGain(); userGain.connect(master);
+melodyGain = AC.createGain(); melodyGain.connect(master);
+applyVolumes();
+}
+function applyVolumes(){
+if(!AC) return;
+bassGain.gain.value = el("bassVol").value/100 * 0.95;
+drumGain.gain.value = el("drumVol").value/100 * 0.9;
+guideGain.gain.value = el("guideVol").value/100 * 0.5;
+if(userGain) userGain.gain.value = 1;
+if(melodyGain) melodyGain.gain.value = el("melodyVol").value/100 * 0.8;
+}
+function midiHz(m){ return 440 * Math.pow(2, (m-69)/12);}
+function liveEnv(){
+return { ctx:AC, bass:bassGain, drum:drumGain, guide:guideGain, melody:melodyGain, isExport:false};
+}
+var noiseBufs = new WeakMap();
+function getNoise(ctx){
+ctx = ctx || AC;
+if(noiseBufs.has(ctx)) return noiseBufs.get(ctx);
+var buf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+var d = buf.getChannelData(0);
+for(var i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+noiseBufs.set(ctx, buf);
+return buf;
+}
+function playBass(midi, t, dur, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var o1 = AC2.createOscillator(); o1.type = "triangle"; o1.frequency.value = midiHz(midi);
+var o2 = AC2.createOscillator(); o2.type = "sine"; o2.frequency.value = midiHz(midi-12);
+var flt = AC2.createBiquadFilter(); flt.type = "lowpass";
+flt.frequency.setValueAtTime(900, t);
+flt.frequency.exponentialRampToValueAtTime(320, t + dur);
+var g = AC2.createGain();
+g.gain.setValueAtTime(0, t);
+g.gain.linearRampToValueAtTime(0.85, t + 0.012);
+g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+var g2 = AC2.createGain(); g2.gain.value = 0.5;
+o1.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(env.bass);
+o1.start(t); o2.start(t); o1.stop(t+dur+0.05); o2.stop(t+dur+0.05);
+}
+function playKick(t, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var o = AC2.createOscillator(); o.type = "sine";
+o.frequency.setValueAtTime(150, t);
+o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
+var g = AC2.createGain();
+g.gain.setValueAtTime(1, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+o.connect(g); g.connect(env.drum); o.start(t); o.stop(t+0.26);
+}
+function playSnare(t, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var src = AC2.createBufferSource(); src.buffer = getNoise(AC2);
+var bp = AC2.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1900; bp.Q.value = 0.7;
+var g = AC2.createGain();
+g.gain.setValueAtTime(0.75, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+src.connect(bp); bp.connect(g); g.connect(env.drum);
+src.start(t); src.stop(t+0.18);
+var o = AC2.createOscillator(); o.type = "triangle"; o.frequency.value = 190;
+var g2 = AC2.createGain();
+g2.gain.setValueAtTime(0.4, t);
+g2.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+o.connect(g2); g2.connect(env.drum); o.start(t); o.stop(t+0.1);
+}
+function playHat(t, open, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var src = AC2.createBufferSource(); src.buffer = getNoise(AC2);
+var hp = AC2.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 7800;
+var g = AC2.createGain();
+var dur = open? 0.22: 0.05;
+g.gain.setValueAtTime(open? 0.32: 0.26, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+src.connect(hp); hp.connect(g); g.connect(env.drum);
+src.start(t); src.stop(t+dur+0.02);
+}
+function playClick(t, accent, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var o = AC2.createOscillator(); o.type = "square";
+o.frequency.value = accent? 1560: 1040;
+var g = AC2.createGain();
+g.gain.setValueAtTime(0.22, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+o.connect(g); g.connect(env.drum); o.start(t); o.stop(t+0.09);
+}
+function playPluck(midi, t, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var o = AC2.createOscillator(); o.type = "triangle"; o.frequency.value = midiHz(midi);
+var o2 = AC2.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = midiHz(midi);
+var flt = AC2.createBiquadFilter(); flt.type = "lowpass";
+flt.frequency.setValueAtTime(3200, t);
+flt.frequency.exponentialRampToValueAtTime(700, t + 0.5);
+var g = AC2.createGain();
+g.gain.setValueAtTime(0.5, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+var g2 = AC2.createGain(); g2.gain.value = 0.12;
+o.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(env.guide);
+o.start(t); o2.start(t); o.stop(t+0.9); o2.stop(t+0.9);
+}
+function playGuideChord(ch, t, dir, env){
+if(el("guideVol").value === "0") return;
+var f = fingering(ch);
+var open = [40,45,50,55,59,64];
+var order = dir === "↑"? [5,4,3,2,1,0]: [0,1,2,3,4,5];
+var n = 0;
+order.forEach(function(i){
+if(f[i] < 0) return;
+playPluck(open[i] + f[i], t + n*0.016, env);
+n++;
+});
+}
+
+function playMelodyNote(midi, t, dur, env){
+env = env || liveEnv(); var AC2 = env.ctx;
+var o = AC2.createOscillator(); o.type = "triangle"; o.frequency.value = midiHz(midi);
+var o2 = AC2.createOscillator(); o2.type = "sine"; o2.frequency.value = midiHz(midi + 12);
+var lfo = AC2.createOscillator(); lfo.frequency.value = 5.2;
+var lfoGain = AC2.createGain(); lfoGain.gain.value = 5;
+lfo.connect(lfoGain); lfoGain.connect(o.detune);
+var g = AC2.createGain();
+g.gain.setValueAtTime(0, t);
+g.gain.linearRampToValueAtTime(0.55, t + 0.045);
+g.gain.setValueAtTime(0.55, t + Math.max(0.05, dur - 0.07));
+g.gain.linearRampToValueAtTime(0.001, t + dur + 0.05);
+var g2 = AC2.createGain(); g2.gain.value = 0.22;
+o.connect(g); o2.connect(g2); g2.connect(g); g.connect(env.melody);
+o.start(t); o2.start(t); lfo.start(t);
+o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1);
+}
+
+/* ================= scheduler ================= */
+var sched = { timer:null, step:0, nextTime:0, queue:[], raf:null, loop:0, lastBar:-1};
+function stepDur(){ return 60 / state.tempo / 2;}
+function scheduleStep(step, t){
+var pat = PATTERNS[state.pattern];
+var totalSteps = state.bars.length * 8;
+if(step < 0){ /* count-in */
+if(step % 2 === 0) playClick(t, step === -8);
+sched.queue.push({ step:step, time:t});
+return;
+}
+var pos = step % totalSteps;
+var barIdx = Math.floor(pos / 8), s = pos % 8;
+var playT = t + (s % 2 === 1? stepDur() * pat.swing: 0);
+scheduleBackingStep(step, playT, liveEnv());
+sched.queue.push({ step:step, bar:barIdx, s:s, time:playT, loop:Math.floor(step / totalSteps)});
+}
+/* backing + melody for one 8th-note step; shared by live playback and WAV export */
+function scheduleBackingStep(step, playT, env){
+var pat = PATTERNS[state.pattern];
+var totalSteps = state.bars.length * 8;
+var pos = ((step % totalSteps) + totalSteps) % totalSteps;
+var barIdx = Math.floor(pos / 8), s = pos % 8;
+var ch = chordAt(barIdx, s);
+if(pat.kick.indexOf(s) >= 0) playKick(playT, env);
+if(pat.snare.indexOf(s) >= 0) playSnare(playT, env);
+if(pat.hat.indexOf(s) >= 0) playHat(playT, s === 6 && state.pattern === "folk", env);
+if(state.clickOn && !env.isExport && s % 2 === 0) playClick(playT, s === 0, env);
+var degree = pat.bassSteps[s];
+if(degree){
+var tones = chordTones(ch);
+var pos2 = bassPos(tones[degree], degree === "root");
+var dur = state.pattern === "rock"? stepDur()*0.92: stepDur()*1.8;
+playBass(pos2.midi, playT, Math.min(dur, 0.85), env);
+}
+if(pat.strum[s]) playGuideChord(ch, playT, pat.strum[s], env);
+var melodyMuted = state.recordingPart && state.partMode === "hum" && !env.isExport;
+if(state.melodyOn && state.melody.length && !melodyMuted){
+var mPos = ((step % state.melody.length) + state.melody.length) % state.melody.length;
+var mNote = state.melody[mPos];
+var mPrev = state.melody[(mPos - 1 + state.melody.length) % state.melody.length];
+if(mNote && (mNote !== mPrev || mPos === 0)){
+var run = 1;
+while(run < 16 && state.melody[(mPos + run) % state.melody.length] === mNote) run++;
+playMelodyNote(mNote, playT, Math.max(0.18, run * stepDur() * 0.96), env);
+}
+}
+}
+function schedulerTick(){
+while(sched.nextTime < AC.currentTime + 0.14){
+if(sched.sessionRepeats > 0 && sched.step >= sched.sessionRepeats * state.bars.length * 8) break;
+scheduleStep(sched.step, sched.nextTime);
+sched.nextTime += stepDur();
+sched.step++;
+}
+}
+function visualTick(){
+if(!state.playing) return;
+var now = AC.currentTime;
+while(sched.queue.length && sched.queue[0].time <= now){
+var ev = sched.queue.shift();
+showStep(ev);
+}
+updateTimeline(now);
+if(sched.sessionRepeats > 0 && sched.downbeat && now >= sched.downbeat + sched.totalDur + 0.05){
+if(recorder && recorder.state === "recording") toggleRecord();
+else if(!state.recordingPart) stopPlayback();
+return;
+}
+sched.raf = requestAnimationFrame(visualTick);
+}
+function updateTimeline(now){
+var fill = el("timelineFill"), info = el("timelineInfo");
+if(!fill) return;
+if(!state.playing || !sched.downbeat){
+fill.style.width = "0";
+info.textContent = "再生位置 0:00" + (sched.totalDur? " / " + fmtTime(sched.totalDur): "");
+return;
+}
+var elapsed = Math.max(0, now - sched.downbeat);
+if(sched.sessionRepeats > 0 && sched.totalDur){
+fill.style.width = Math.min(100, elapsed / sched.totalDur * 100) + "%";
+info.textContent = "再生位置 " + fmtTime(Math.min(elapsed, sched.totalDur)) + " / " + fmtTime(sched.totalDur);
+} else {
+var loop = loopDurNow();
+fill.style.width = (loop? (elapsed % loop) / loop * 100: 0) + "%";
+info.textContent = "再生位置 " + fmtTime(elapsed) + "（ループ再生中・1周 " + fmtTime(loop) + "）";
+}
+}
+function showStep(ev){
+var dots = el("beats").children;
+if(ev.step < 0){
+var count = Math.floor((ev.step + 8) / 2) + 1;
+if(ev.step % 2 === 0){
+var ov = el("countOverlay");
+ov.textContent = count; ov.classList.add("show");
+for(var i=0;i<4;i++) dots[i].className = "beat-dot" + (i === count-1? " count": "");
+}
+return;
+}
+el("countOverlay").classList.remove("show");
+var beat = Math.floor(ev.s / 2);
+for(var j=0;j<4;j++) dots[j].className = "beat-dot" + (j === beat? " on": "");
+sched.loop = ev.loop || 0;
+sched.lastBar = ev.bar;
+el("loopInfo").textContent = (sched.loop + 1) + " 周目";
+if(ev.s === 0) updateLyricDisplay(ev.bar, sched.loop);
+updateNowDisplay(ev.bar, ev.s, false);
+/* highlight bar + cells */
+var cards = el("bars").children;
+for(var b=0;b<cards.length;b++){
+var isActive = b === ev.bar;
+if(isActive!== cards[b].classList.contains("active")){
+cards[b].classList.toggle("active", isActive);
+if(isActive && state.follow){
+cards[b].scrollIntoView({ behavior:"smooth", block:"nearest"});
+}
+}
+if(isActive){
+var cells = cards[b].querySelectorAll("[data-step]");
+cells.forEach(function(c){
+c.classList.toggle("now", Number(c.dataset.step) === ev.s ||
+(c.classList.contains("b-cell") && Number(c.dataset.step) === beat*2));
+});
+var bar = cards[b].querySelector(".progress i");
+if(bar) bar.style.width = ((ev.s+1)/8*100) + "%";
+}
+}
+}
+function playLabel(){
+return state.tracks.length? "▶ 合奏スタート（" + state.tracks.length + "トラック）": "▶ 演奏スタート";
+}
+function startPlayback(opts){
+opts = opts || {};
+ensureAudio();
+if(state.playing) return sched.downbeat;
+state.playing = true;
+document.body.classList.add("playing");
+el("playBtn").textContent = "■ ストップ";
+var countSteps = (state.countIn || opts.forceCountIn)? 8: 0;
+sched.step = -countSteps;
+sched.queue = []; sched.loop = 0; sched.lastBar = -1;
+sched.nextTime = AC.currentTime + 0.08;
+sched.downbeat = sched.nextTime + countSteps * stepDur();
+sched.sessionRepeats = opts.repeatsOverride != null? opts.repeatsOverride: state.songRepeats;
+sched.totalDur = sched.sessionRepeats > 0? sched.sessionRepeats * loopDurNow(): 0;
+document.documentElement.style.setProperty("--beat", (60/state.tempo) + "s");
+if(state.tracks.length) startUserTrack(sched.downbeat);
+updateLyricDisplay(0, 0);
+sched.timer = setInterval(schedulerTick, 25);
+schedulerTick();
+sched.raf = requestAnimationFrame(visualTick);
+return sched.downbeat;
+}
+function stopPlayback(){
+if(state.recordingPart && !(partRec && partRec.finalizing)) cancelPartRecording(true);
+state.playing = false;
+document.body.classList.remove("playing");
+el("playBtn").textContent = playLabel();
+stopUserTrack();
+if(sched.timer) clearInterval(sched.timer);
+if(sched.raf) cancelAnimationFrame(sched.raf);
+sched.queue = [];
+el("countOverlay").classList.remove("show");
+var dots = el("beats").children;
+for(var i=0;i<4;i++) dots[i].className = "beat-dot";
+el("loopInfo").textContent = "0 周目";
+var cards = el("bars").children;
+for(var b=0;b<cards.length;b++){
+cards[b].classList.remove("active");
+cards[b].querySelectorAll(".now").forEach(function(c){ c.classList.remove("now");});
+var bar = cards[b].querySelector(".progress i");
+if(bar) bar.style.width = "0";
+}
+updateNowDisplay(0, 0, true);
+updateLyricDisplay(0, 0);
+updateTimeline(0);
+}
+
+/* ================= recording (ensemble download) ================= */
+var recorder = null, recChunks = [];
+function toggleRecord(){
+if(recorder && recorder.state === "recording"){
+recorder.stop();
+stopPlayback();
+el("recBtn").textContent = backingRecLabel();
+return;
+}
+ensureAudio();
+if(!window.MediaRecorder){
+el("downloadBox").className = "download show";
+el("downloadBox").textContent = "このブラウザでは録音できません。画面録画をお使いください。";
+return;
+}
+recChunks = [];
+recorder = new MediaRecorder(recDest.stream);
+recorder.ondataavailable = function(e){ if(e.data.size) recChunks.push(e.data);};
+recorder.onstop = function(){
+var blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm"});
+var url = URL.createObjectURL(blob);
+var box = el("downloadBox");
+box.className = "download show";
+box.innerHTML = "";
+var a = document.createElement("a");
+a.href = url;
+a.download = safeFileName(state.songTitle) + (state.tracks.length? "-trio-ensemble.webm": "-trio-backing.webm");
+a.textContent = state.tracks.length? "録音した合奏をダウンロード": "録音した伴奏をダウンロード";
+box.appendChild(a);
+};
+recorder.start();
+el("recBtn").textContent = "■ 録音を止める";
+if(!state.playing) startPlayback();
+}
+
+/* ================= your part: record / import / humming ================= */
+var SOLFEGE = ["ド","ド#","レ","レ#","ミ","ファ","ファ#","ソ","ソ#","ラ","ラ#","シ"];
+function noteName(midi){
+return SOLFEGE[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+}
+function backingRecLabel(){
+return state.tracks.length? "● 合奏を録音してDL": "● 伴奏を録音してDL";
+}
+function loopDurNow(){ return state.bars.length * 8 * stepDur();}
+function setPartStatus(msg){ el("partStatus").textContent = msg;}
+
+/* --- layered tracks: playback locked to the downbeat --- */
+function syncLegacyPart(){
+state.userPart = state.tracks.length? state.tracks[0]: null;
+if(state.tracks.length){
+state.partOffset = state.tracks[0].offset || 0;
+}
+}
+function addTrack(buffer, kind, name, loopDur, recLoops){
+state.trackSeq++;
+var autoVol = 90, peak = 0;
+if(kind === "record"){
+var ch0 = buffer.getChannelData(0);
+for(var pi=0; pi<ch0.length; pi+=4){ var av = Math.abs(ch0[pi]); if(av > peak) peak = av; }
+if(peak > 0.001 && peak < 0.8) autoVol = Math.max(90, Math.min(800, Math.round(80 / peak)));
+}
+var track = {
+id: state.trackSeq, buffer: buffer, kind: kind,
+name: name || ("トラック" + state.trackSeq),
+bars: state.bars.length, loopDur: loopDur || buffer.duration,
+recLoops: recLoops || 0, offset: 0, vol: autoVol, peak: peak, muted: false,
+source: null, gainNode: null
+};
+state.tracks.push(track);
+syncLegacyPart();
+return track;
+}
+function stopUserTrack(){
+state.tracks.forEach(function(track){
+if(track.source){
+try { track.source.stop();} catch(e) {}
+try { track.source.disconnect();} catch(e) {}
+track.source = null;
+}
+if(track.gainNode){
+try { track.gainNode.disconnect();} catch(e) {}
+track.gainNode = null;
+}
+});
+}
+/* segment/rate/loop plan for one track; shared by live playback and export */
+function trackPlan(track, totalDur){
+var buf = track.buffer;
+var offset = track.offset || 0;
+var skip = Math.max(0, offset);
+var delay = Math.max(0, -offset);
+if(skip >= buf.duration - 0.05) skip = Math.max(0, buf.duration - 0.05);
+var avail = buf.duration - skip;
+var curLoop = loopDurNow();
+var segment = avail, rate = 1;
+if(track.kind === "record" && track.recLoops > 0){
+segment = Math.min(avail, track.loopDur);
+if(state.fitLoop) rate = segment / (track.recLoops * curLoop);
+} else if(state.fitLoop && avail < curLoop){
+rate = avail / curLoop;
+}
+rate = Math.max(0.4, Math.min(2.5, rate));
+var segDur = segment / rate;
+var loop = state.fitLoop && (totalDur <= 0 || segDur < totalDur - 0.02);
+return { skip:skip, delay:delay, segment:segment, rate:rate, loop:loop, segDur:segDur};
+}
+function startUserTrack(downbeat){
+if(!AC || !state.tracks.length) return;
+stopUserTrack();
+var totalDur = sched.sessionRepeats > 0? sched.totalDur: 0;
+state.tracks.forEach(function(track){
+var plan = trackPlan(track, totalDur);
+var gain = AC.createGain();
+gain.gain.value = track.muted? 0: track.vol / 100;
+gain.connect(userGain);
+track.gainNode = gain;
+var src = AC.createBufferSource();
+src.buffer = track.buffer;
+src.loop = plan.loop;
+src.loopStart = plan.skip;
+src.loopEnd = plan.skip + plan.segment;
+src.playbackRate.value = plan.rate;
+src.connect(gain);
+var startAt = downbeat + plan.delay;
+var offset = plan.skip;
+if(startAt < AC.currentTime){
+if(plan.loop){
+offset = plan.skip + ((AC.currentTime - startAt) * plan.rate) % plan.segment;
+} else {
+offset = plan.skip + (AC.currentTime - startAt) * plan.rate;
+if(offset >= plan.skip + plan.segment) return;
+}
+startAt = AC.currentTime + 0.02;
+}
+src.start(startAt, offset);
+track.source = src;
+});
+}
+function restartTracksIfPlaying(){
+if(state.playing && state.tracks.length) startUserTrack(sched.downbeat);
+}
+function drawWaveform(canvas, buffer){
+var ctx = canvas.getContext("2d");
+var W = canvas.width, H = canvas.height;
+ctx.clearRect(0, 0, W, H);
+var data = buffer.getChannelData(0);
+var step = Math.max(1, Math.floor(data.length / W));
+ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--teal") || "#0e9594";
+for(var x=0;x<W;x++){
+var min = 1, max = -1;
+var from = x * step;
+for(var i=0;i<step;i+=Math.max(1, Math.floor(step/64))){
+var v = data[from + i] || 0;
+if(v < min) min = v;
+if(v > max) max = v;
+}
+var y1 = (1 - max) * H / 2, y2 = (1 - min) * H / 2;
+ctx.fillRect(x, y1, 1, Math.max(1, y2 - y1));
+}
+ctx.fillStyle = "rgba(228,87,46,.85)";
+ctx.fillRect(0, H/2 - 0.5, W, 1);
+}
+function renderTrackList(){
+var host = el("trackList");
+if(!host) return;
+host.innerHTML = "";
+state.tracks.forEach(function(track, idx){
+var card = document.createElement("div");
+card.className = "track-card" + (track.muted? " muted": "");
+var head = document.createElement("div"); head.className = "track-head";
+var no = document.createElement("span"); no.className = "tno";
+no.textContent = "トラック" + (idx + 1);
+var nameInput = document.createElement("input");
+nameInput.type = "text"; nameInput.value = track.name; nameInput.maxLength = 30;
+nameInput.setAttribute("aria-label", "トラック" + (idx+1) + "の名前");
+nameInput.addEventListener("input", function(){ track.name = this.value;});
+var dur = document.createElement("span"); dur.className = "tdur";
+dur.textContent = fmtTime(track.buffer.duration) +
+(track.kind === "record"? "・録音": "・ファイル");
+head.appendChild(no); head.appendChild(nameInput); head.appendChild(dur);
+card.appendChild(head);
+var canvas = document.createElement("canvas");
+canvas.className = "wave"; canvas.width = 640; canvas.height = 64;
+canvas.setAttribute("aria-label", track.name + "の波形");
+card.appendChild(canvas);
+var ctls = document.createElement("div"); ctls.className = "track-ctls";
+/* volume */
+var volRow = document.createElement("div"); volRow.className = "ctl";
+var volLabel = document.createElement("label"); volLabel.textContent = "音量";
+var vol = document.createElement("input");
+vol.type = "range"; vol.min = 0; vol.max = 800; vol.value = track.vol;
+vol.setAttribute("aria-label", track.name + "の音量");
+var volOut = document.createElement("output"); volOut.textContent = track.vol;
+vol.addEventListener("input", function(){
+track.vol = Number(this.value); volOut.textContent = this.value;
+if(track.gainNode && !track.muted) track.gainNode.gain.value = track.vol / 100;
+if(idx === 0){ el("partVol").value = track.vol; el("partVolOut").textContent = track.vol;}
+});
+volRow.appendChild(volLabel); volRow.appendChild(vol); volRow.appendChild(volOut);
+ctls.appendChild(volRow);
+/* fine timing */
+var offRow = document.createElement("div"); offRow.className = "ctl";
+var offLabel = document.createElement("label"); offLabel.textContent = "タイミング";
+var off = document.createElement("input");
+off.type = "range"; off.min = -2; off.max = 2; off.step = 0.01; off.value = track.offset;
+off.setAttribute("aria-label", track.name + "のタイミング調整（秒）");
+var offOut = document.createElement("output");
+offOut.textContent = (track.offset > 0? "+": "") + track.offset.toFixed(2) + "秒";
+function setOffset(v, restart){
+track.offset = Math.max(-2, Math.min(2, Math.round(v * 100) / 100));
+off.value = track.offset;
+offOut.textContent = (track.offset > 0? "+": "") + track.offset.toFixed(2) + "秒";
+if(idx === 0){
+state.partOffset = track.offset;
+el("partOffset").value = track.offset;
+el("partOffsetOut").textContent = offOut.textContent;
+}
+if(restart) restartTracksIfPlaying();
+}
+off.addEventListener("input", function(){ setOffset(Number(this.value), false);});
+off.addEventListener("change", function(){ setOffset(Number(this.value), true);});
+offRow.appendChild(offLabel); offRow.appendChild(off); offRow.appendChild(offOut);
+ctls.appendChild(offRow);
+card.appendChild(ctls);
+/* nudge buttons */
+var nudge = document.createElement("div"); nudge.className = "nudge";
+var nLabel = document.createElement("span");
+nLabel.textContent = "微調整："; nLabel.style.fontWeight = "900"; nLabel.style.fontSize = "13px";
+nudge.appendChild(nLabel);
+[["−0.10",-0.10],["−0.01",-0.01],["+0.01",0.01],["+0.10",0.10]].forEach(function(pair){
+var b = document.createElement("button");
+b.type = "button"; b.className = "btn"; b.textContent = pair[0] + "秒";
+b.addEventListener("click", function(){ setOffset(track.offset + pair[1], true);});
+nudge.appendChild(b);
+});
+var zero = document.createElement("button");
+zero.type = "button"; zero.className = "btn"; zero.textContent = "0に戻す";
+zero.addEventListener("click", function(){ setOffset(0, true);});
+nudge.appendChild(zero);
+card.appendChild(nudge);
+/* actions */
+var actions = document.createElement("div"); actions.className = "track-actions";
+var muteBtn = document.createElement("button");
+muteBtn.type = "button"; muteBtn.className = "btn";
+muteBtn.setAttribute("aria-pressed", track.muted? "true": "false");
+muteBtn.textContent = track.muted? "ミュート中（押すと鳴る）": "ミュート";
+muteBtn.addEventListener("click", function(){
+track.muted = !track.muted;
+if(track.gainNode) track.gainNode.gain.value = track.muted? 0: track.vol / 100;
+renderTrackList();
+});
+var dlBtn = document.createElement("button");
+dlBtn.type = "button"; dlBtn.className = "btn"; dlBtn.textContent = "このトラックをWAV保存";
+dlBtn.addEventListener("click", function(){
+downloadBufferWav(track.buffer,
+safeFileName(state.songTitle) + "-" + safeFileName(track.name || ("track" + (idx+1))) + ".wav");
+});
+var delBtn = document.createElement("button");
+delBtn.type = "button"; delBtn.className = "btn"; delBtn.textContent = "このトラックを消す";
+delBtn.addEventListener("click", function(){
+if(track.source){ try { track.source.stop();} catch(e) {} }
+state.tracks.splice(idx, 1);
+syncLegacyPart();
+if(!state.tracks.length){ state.melody = []; state.melodyOn = false;}
+updatePartUI("トラックを消しました。残り" + state.tracks.length + "トラックです。");
+restartTracksIfPlaying();
+});
+actions.appendChild(muteBtn); actions.appendChild(dlBtn); actions.appendChild(delBtn);
+card.appendChild(actions);
+host.appendChild(card);
+drawWaveform(canvas, track.buffer);
+});
+}
+
+/* --- pitch detection (autocorrelation) --- */
+function detectPitch(samples, sampleRate){
+var n = samples.length, i, sum = 0;
+for(i=0;i<n;i++) sum += samples[i] * samples[i];
+var rms = Math.sqrt(sum / n);
+if(rms < 0.012) return null;
+/* downsample x4 for speed */
+var factor = sampleRate > 20000? 4: 1;
+var dsLen = Math.floor(n / factor);
+var ds = new Float32Array(dsLen);
+for(i=0;i<dsLen;i++){
+var acc = 0;
+for(var j=0;j<factor;j++) acc += samples[i*factor + j];
+ds[i] = acc / factor;
+}
+var dsRate = sampleRate / factor;
+var minLag = Math.max(2, Math.floor(dsRate / 1100));
+var maxLag = Math.min(dsLen - 2, Math.ceil(dsRate / 65));
+if(maxLag <= minLag) return null;
+/* prefix energy for normalization */
+var prefix = new Float64Array(dsLen + 1);
+for(i=0;i<dsLen;i++) prefix[i+1] = prefix[i] + ds[i] * ds[i];
+var corrs = new Float32Array(maxLag + 2);
+var bestLag = -1, bestCorr = 0;
+for(var lag=minLag;lag<=maxLag;lag++){
+var overlap = dsLen - lag;
+var dot = 0;
+for(i=0;i<overlap;i++) dot += ds[i] * ds[i+lag];
+var e1 = prefix[overlap], e2 = prefix[dsLen] - prefix[lag];
+var corr = (e1 > 0 && e2 > 0)? dot / Math.sqrt(e1 * e2): 0;
+corrs[lag] = corr;
+if(corr > bestCorr){ bestCorr = corr; bestLag = lag;}
+}
+if(bestLag < 0 || bestCorr < 0.55) return null;
+/* prefer the first strong peak (avoids octave-down errors) */
+var chosen = bestLag;
+for(lag=minLag+1;lag<bestLag;lag++){
+if(corrs[lag] > corrs[lag-1] && corrs[lag] >= corrs[lag+1] &&
+corrs[lag] > 0.9 * bestCorr && corrs[lag] > 0.6){
+chosen = lag; break;
+}
+}
+/* parabolic interpolation */
+var shift = 0;
+if(chosen > minLag && chosen < maxLag){
+var a = corrs[chosen-1], b = corrs[chosen], c = corrs[chosen+1];
+var denom = a - 2*b + c;
+if(denom !== 0) shift = 0.5 * (a - c) / denom;
+}
+var freq = dsRate / (chosen + shift);
+if(freq < 60 || freq > 1200) return null;
+return { freq: freq, clarity: bestCorr, rms: rms};
+}
+function analyzeMelody(buffer, startSec, totalSteps, stepSec){
+var data = buffer.getChannelData(0);
+var sr = buffer.sampleRate;
+var win = 4096;
+var notes = [];
+var voiced = 0;
+for(var step=0;step<totalSteps;step++){
+var center = Math.floor((startSec + (step + 0.5) * stepSec) * sr);
+var from = Math.max(0, center - win/2);
+var to = Math.min(data.length, from + win);
+var seg = data.subarray(from, to);
+var pitch = seg.length >= 1024? detectPitch(seg, sr): null;
+var midi = null;
+if(pitch){
+midi = Math.round(69 + 12 * Math.log(pitch.freq / 440) / Math.LN2);
+if(midi < 40 || midi > 86) midi = null;
+}
+if(midi) voiced++;
+notes.push(midi);
+}
+/* smooth octave slips and fill one-step gaps */
+for(var i=1;i<notes.length-1;i++){
+if(notes[i] && notes[i-1] && notes[i+1] &&
+notes[i-1] === notes[i+1] && Math.abs(notes[i] - notes[i-1]) === 12){
+notes[i] = notes[i-1];
+}
+if(!notes[i] && notes[i-1] && notes[i-1] === notes[i+1]) notes[i] = notes[i-1];
+}
+return { notes: notes, voicedRatio: totalSteps? voiced / totalSteps: 0};
+}
+function renderMelodyStrip(){
+var host = el("melodyStrip");
+host.innerHTML = "";
+if(!state.melody.length){ host.className = "melody-strip"; return;}
+host.className = "melody-strip show";
+var barsInMelody = Math.floor(state.melody.length / 8);
+for(var b=0;b<barsInMelody;b++){
+var chip = document.createElement("div");
+chip.className = "melody-bar";
+var head = document.createElement("div");
+head.className = "mb-head";
+var chordBar = state.bars[b % state.bars.length];
+head.textContent = (b+1) + "小節 " + (chordBar? barLabel(chordBar): "");
+var notesDiv = document.createElement("div");
+notesDiv.className = "mb-notes";
+var parts = [];
+for(var beat=0;beat<4;beat++){
+var note = state.melody[b*8 + beat*2] || state.melody[b*8 + beat*2 + 1];
+parts.push(note? noteName(note): "―");
+}
+notesDiv.textContent = parts.join(" ");
+chip.appendChild(head);
+chip.appendChild(notesDiv);
+host.appendChild(chip);
+}
+}
+function updatePartUI(statusMsg){
+syncLegacyPart();
+var has = state.tracks.length > 0;
+el("downloadPartBtn").disabled = !has;
+el("deletePartBtn").disabled = !has;
+var badge = el("partBadge");
+badge.className = "part-badge" + (has || state.melodyOn? " show": "");
+badge.textContent = has
+? state.tracks.length + "トラック重ね録り中" + (state.melodyOn? "・鼻歌メロディー入り": "")
+: "鼻歌メロディー入り";
+if(!state.recordingPart){
+el("recPartBtn").textContent = has? "● 重ねて録音（新しいトラック）": "● 伴奏に合わせて録音";
+}
+var mt = el("melodyToggle");
+mt.disabled = !state.melody.length;
+mt.setAttribute("aria-pressed", state.melodyOn? "true": "false");
+mt.textContent = "鼻歌メロディー音：" + (state.melody.length? (state.melodyOn? "あり": "なし"): "なし");
+if(!state.playing) el("playBtn").textContent = playLabel();
+if(!(recorder && recorder.state === "recording")) el("recBtn").textContent = backingRecLabel();
+renderTrackList();
+renderMelodyStrip();
+if(statusMsg) setPartStatus(statusMsg);
+}
+function clearUserPart(statusMsg){
+if(state.playing) stopPlayback();
+stopUserTrack();
+state.tracks = [];
+state.userPart = null;
+state.melody = [];
+state.melodyOn = false;
+updatePartUI(statusMsg || "全部のトラックを消しました。録音するか、音声ファイルを選んでください。");
+}
+
+/* --- microphone recording of your part --- */
+var partRec = null;
+function cleanupPartMic(){
+if(!partRec) return;
+if(partRec.endTimer) clearTimeout(partRec.endTimer);
+if(partRec.liveTimer) clearInterval(partRec.liveTimer);
+try { partRec.processor.disconnect();} catch(e) {}
+try { partRec.source.disconnect();} catch(e) {}
+if(partRec.stream) partRec.stream.getTracks().forEach(function(t){ t.stop();});
+el("liveRow").hidden = true;
+el("levelBar").style.width = "0";
+partRec = null;
+}
+function cancelPartRecording(silent){
+cleanupPartMic();
+state.recordingPart = false;
+var btn = el("recPartBtn");
+btn.classList.remove("recording");
+updatePartUI("録音をやめました。もう一度どうぞ。");
+}
+function startPartRecording(){
+if(state.recordingPart){
+/* stop here and keep what was recorded so far */
+if(partRec && AC && partRec.downbeat && AC.currentTime > partRec.downbeat + 0.5){
+partRec.finalDur = Math.min(partRec.loops * partRec.loopDur,
+AC.currentTime - partRec.downbeat);
+finishPartRecording();
+} else {
+cancelPartRecording(false);
+if(state.playing) stopPlayback();
+}
+return;
+}
+ensureAudio();
+if(state.playing) stopPlayback();
+if(recorder && recorder.state === "recording") toggleRecord();
+if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+setPartStatus("このブラウザではマイク録音が使えません。スマホのボイスレコーダー等で録った音声ファイルを「音声ファイルを取り込む」から入れてください。鼻歌ファイルでも大丈夫です。");
+return;
+}
+setPartStatus("マイクの許可を待っています…");
+navigator.mediaDevices.getUserMedia({
+audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+}).then(function(stream){
+var source = AC.createMediaStreamSource(stream);
+var analyser = AC.createAnalyser();
+analyser.fftSize = 2048;
+source.connect(analyser);
+var processor = AC.createScriptProcessor(1024, 1, 1);
+var mute = AC.createGain(); mute.gain.value = 0;
+source.connect(processor);
+processor.connect(mute);
+mute.connect(AC.destination);
+var loopsRaw = el("recLoops").value;
+var loops = loopsRaw === "max"
+? Math.max(1, Math.floor(MAX_SEC / loopDurNow()))
+: (Number(loopsRaw) || 1);
+loops = Math.max(1, Math.min(loops, Math.floor(MAX_SEC / loopDurNow()) || 1));
+partRec = {
+stream: stream, source: source, analyser: analyser, processor: processor,
+chunks: [], finalizing: false, loops: loops, mode: state.partMode,
+tempo: state.tempo, bars: state.bars.length, stepSec: stepDur(),
+loopDur: loopDurNow(), downbeat: 0, endTimer: null, liveTimer: null
+};
+processor.onaudioprocess = function(e){
+if(!partRec) return;
+var data = e.inputBuffer.getChannelData(0);
+var pcm = new Int16Array(data.length);
+for(var i=0;i<data.length;i++){
+var v = Math.max(-1, Math.min(1, data[i]));
+pcm[i] = v * 32767;
+}
+partRec.chunks.push({
+t: e.playbackTime - data.length / AC.sampleRate,
+data: pcm
+});
+};
+state.recordingPart = true;
+el("liveRow").hidden = false;
+var btn = el("recPartBtn");
+btn.textContent = "■ ここで止めて取り込む";
+btn.classList.add("recording");
+var recSec = loops * loopDurNow();
+setPartStatus((state.tracks.length? "重ね録り中（トラック" + (state.tracks.length + 1) + "）。": "録音中。") +
+"カウントインのあと、伴奏" + (state.tracks.length? "と前のトラック": "") + "に合わせて" +
+(state.partMode === "hum"? "鼻歌をどうぞ。音程が下に表示されます。": "演奏・歌唱をどうぞ。") +
+"長さは約" + fmtTime(recSec) + "、途中で止めても取り込めます。");
+var liveBuf = new Float32Array(analyser.fftSize);
+partRec.liveTimer = setInterval(function(){
+if(!partRec) return;
+if(analyser.getFloatTimeDomainData) analyser.getFloatTimeDomainData(liveBuf);
+else {
+var bytes = new Uint8Array(analyser.fftSize);
+analyser.getByteTimeDomainData(bytes);
+for(var i=0;i<bytes.length;i++) liveBuf[i] = (bytes[i] - 128) / 128;
+}
+var sum = 0;
+for(var j=0;j<liveBuf.length;j++) sum += liveBuf[j] * liveBuf[j];
+var rms = Math.sqrt(sum / liveBuf.length);
+el("levelBar").style.width = Math.min(100, rms * 320) + "%";
+if(partRec.downbeat && AC.currentTime >= partRec.downbeat){
+var remain = partRec.loops * partRec.loopDur - (AC.currentTime - partRec.downbeat);
+if(remain >= 0) el("timelineInfo").textContent =
+"録音中 残り " + fmtTime(remain) + " / " + fmtTime(partRec.loops * partRec.loopDur);
+}
+if(partRec.mode === "hum"){
+var pitch = detectPitch(liveBuf, AC.sampleRate);
+if(pitch){
+var midi = Math.round(69 + 12 * Math.log(pitch.freq / 440) / Math.LN2);
+el("liveNote").innerHTML = "";
+el("liveNote").textContent = noteName(midi) + " ";
+var small = document.createElement("small");
+small.textContent = Math.round(pitch.freq) + "Hz";
+el("liveNote").appendChild(small);
+} else {
+el("liveNote").innerHTML = "<small>鼻歌をどうぞ</small>";
+}
+} else {
+el("liveNote").innerHTML = "<small>マイク入力</small>";
+}
+}, 90);
+var downbeat = startPlayback({ forceCountIn: true, repeatsOverride: loops});
+partRec.downbeat = downbeat;
+var endAt = downbeat + loops * partRec.loopDur;
+partRec.endTimer = setTimeout(finishPartRecording,
+Math.max(0, (endAt - AC.currentTime) * 1000));
+}).catch(function(){
+setPartStatus("マイクを使えませんでした。ブラウザのマイク許可を確認するか、音声ファイルを取り込んでください。");
+});
+}
+function finishPartRecording(){
+if(!partRec) return;
+partRec.finalizing = true;
+var rec = partRec;
+stopPlayback();
+setPartStatus("録音を取り込んでいます…");
+setTimeout(function(){
+if(!state.recordingPart) return;
+var dur = rec.finalDur || rec.loops * rec.loopDur;
+var sr = AC.sampleRate;
+var buffer = AC.createBuffer(1, Math.ceil(dur * sr), sr);
+var out = buffer.getChannelData(0);
+rec.chunks.forEach(function(chunk){
+var startSample = Math.round((chunk.t - rec.downbeat) * sr);
+for(var i=0;i<chunk.data.length;i++){
+var idx = startSample + i;
+if(idx >= 0 && idx < out.length) out[idx] = chunk.data[i] / 32768;
+}
+});
+cleanupPartMic();
+state.recordingPart = false;
+var btn = el("recPartBtn");
+btn.classList.remove("recording");
+var trackName = (rec.mode === "hum"? "鼻歌": "ギター・歌") +
+(state.tracks.length? " " + (state.tracks.length + 1): "");
+var newTrack = addTrack(buffer, "record", trackName, dur, dur / rec.loopDur);
+if(rec.mode !== "hum" && !state.melody.length){ state.melodyOn = false;}
+var boostNote = (newTrack && newTrack.vol > 90) ? "マイクが小さめだったので、音量を自動で" + newTrack.vol + "まで持ち上げました（トラックの音量で800まで調整できます）。" : "";
+var msg = "録音できました（" + fmtTime(dur) + "・全" + state.tracks.length +
+"トラック）。「合奏スタート」で聞いて、ずれていたらそのトラックのタイミングを0.01秒単位で合わせてください。さらに重ねることもできます。";
+if(rec.mode === "hum"){
+var result = analyzeMelody(buffer, 0, Math.round(dur / rec.stepSec), rec.stepSec);
+if(result.voicedRatio >= 0.15){
+state.melody = result.notes;
+state.melodyOn = true;
+msg = "鼻歌を読み取りました（全" + state.tracks.length + "トラック）。下のドレミがメロディーです。「合奏スタート」で楽器の音と一緒に鳴ります。声だけ・楽器だけにも音量で調整できます。";
+} else {
+msg = "録音できました。ただ鼻歌の音程をうまく読み取れなかったので、声のまま合奏します。もう少し大きめの鼻歌で録り直すとメロディー化できます。";
+}
+}
+updatePartUI(msg + boostNote);
+}, 300);
+}
+
+/* --- import an audio file as your part --- */
+function importPartFile(file){
+if(!file) return;
+ensureAudio();
+if(state.playing) stopPlayback();
+setPartStatus("「" + file.name + "」を読み込んでいます…");
+file.arrayBuffer().then(function(ab){
+return new Promise(function(resolve, reject){
+AC.decodeAudioData(ab, resolve, reject);
+});
+}).then(function(buffer){
+var trimmed = false;
+if(buffer.duration > MAX_SEC){
+var cut = AC.createBuffer(buffer.numberOfChannels,
+Math.floor(MAX_SEC * buffer.sampleRate), buffer.sampleRate);
+for(var c=0;c<buffer.numberOfChannels;c++){
+cut.getChannelData(c).set(buffer.getChannelData(c).subarray(0, cut.length));
+}
+buffer = cut; trimmed = true;
+}
+var baseName = file.name.replace(/\.[^.]+$/, "");
+addTrack(buffer, "file", baseName, buffer.duration, 0);
+var msg = "「" + file.name + "」（" + fmtTime(buffer.duration) + "）をトラック" +
+state.tracks.length + "として取り込みました。" +
+(trimmed? "5分を超えた分はカットしました。": "") +
+"1小節目から始まる前提で再生します（短いファイルはループします）。「合奏スタート」を押してください。ずれるときはそのトラックのタイミング調整をどうぞ。";
+if(state.partMode === "hum"){
+var startSec = Math.max(0, state.partOffset);
+var result = analyzeMelody(buffer, startSec, state.bars.length * 8, stepDur());
+if(result.voicedRatio >= 0.15){
+state.melody = result.notes;
+state.melodyOn = true;
+msg = "鼻歌ファイル「" + file.name + "」からメロディーを読み取りました。「合奏スタート」で楽器の音と一緒に鳴ります。";
+} else {
+msg = "「" + file.name + "」を取り込みました。鼻歌の音程は読み取れなかったので、そのままの音で合奏します。";
+}
+}
+updatePartUI(msg);
+}).catch(function(){
+setPartStatus("このファイルは読み込めませんでした。mp3 / wav / m4a などの音声ファイルを選んでください。");
+});
+}
+
+/* --- download a buffer as WAV --- */
+function bufferToWavBlob(buffer){
+var channels = Math.min(2, buffer.numberOfChannels);
+var length = buffer.length * channels;
+var wav = new ArrayBuffer(44 + length * 2);
+var view = new DataView(wav);
+function writeStr(offset, str){
+for(var i=0;i<str.length;i++) view.setUint8(offset + i, str.charCodeAt(i));
+}
+writeStr(0, "RIFF");
+view.setUint32(4, 36 + length * 2, true);
+writeStr(8, "WAVEfmt ");
+view.setUint32(16, 16, true);
+view.setUint16(20, 1, true);
+view.setUint16(22, channels, true);
+view.setUint32(24, buffer.sampleRate, true);
+view.setUint32(28, buffer.sampleRate * channels * 2, true);
+view.setUint16(32, channels * 2, true);
+view.setUint16(34, 16, true);
+writeStr(36, "data");
+view.setUint32(40, length * 2, true);
+var channelData = [];
+for(var c=0;c<channels;c++) channelData.push(buffer.getChannelData(c));
+var offset = 44;
+for(var i=0;i<buffer.length;i++){
+for(c=0;c<channels;c++){
+var sample = Math.max(-1, Math.min(1, channelData[c][i]));
+view.setInt16(offset, sample * 0x7FFF, true);
+offset += 2;
+}
+}
+return new Blob([wav], { type: "audio/wav"});
+}
+function downloadBufferWav(buffer, filename){
+var a = document.createElement("a");
+a.href = URL.createObjectURL(bufferToWavBlob(buffer));
+a.download = filename;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(function(){ URL.revokeObjectURL(a.href);}, 4000);
+}
+function downloadUserPart(){
+if(!state.tracks.length) return;
+downloadBufferWav(state.tracks[0].buffer,
+safeFileName(state.songTitle) + "-" +
+safeFileName(state.tracks[0].name || "track1") + ".wav");
+}
+/* repeats used for export: chosen length, else longest track, capped at 5 min */
+function exportRepeats(){
+var loop = loopDurNow();
+var maxRepeats = Math.max(1, Math.floor(MAX_SEC / loop));
+if(state.songRepeats > 0) return Math.min(state.songRepeats, maxRepeats);
+var longest = 0;
+state.tracks.forEach(function(t){
+var plan = trackPlan(t, 0);
+longest = Math.max(longest, plan.delay + plan.segDur);
+});
+var reps = longest > 0? Math.ceil(longest / loop): 4;
+return Math.max(1, Math.min(reps, maxRepeats));
+}
+function exportMix(){
+if(state.recordingPart){
+setPartStatus("録音中です。取り込んでから書き出してください。");
+return;
+}
+ensureAudio();
+var btn = el("exportMixBtn");
+var repeats = exportRepeats();
+var total = repeats * loopDurNow();
+var sr = 44100;
+var OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+if(!OfflineCtx){
+setPartStatus("このブラウザではWAV書き出しが使えません。「合奏を録音してDL」をお使いください。");
+return;
+}
+btn.disabled = true;
+btn.textContent = "書き出し中…（" + fmtTime(total) + "）";
+setPartStatus("「" + state.songTitle + "」を書き出しています（" + repeats + "周・" +
+fmtTime(total) + "・" + state.tracks.length + "トラック重ね）。少し待ってね。");
+var ctx = new OfflineCtx(2, Math.ceil(total * sr), sr);
+var comp = ctx.createDynamicsCompressor();
+comp.threshold.value = -14; comp.ratio.value = 6;
+var master2 = ctx.createGain(); master2.gain.value = 0.9;
+master2.connect(comp); comp.connect(ctx.destination);
+function mkGain(v){ var g = ctx.createGain(); g.gain.value = v; g.connect(master2); return g;}
+var env = {
+ctx: ctx, isExport: true,
+bass: mkGain(el("bassVol").value/100 * 0.95),
+drum: mkGain(el("drumVol").value/100 * 0.9),
+guide: mkGain(el("guideVol").value/100 * 0.5),
+melody: mkGain(el("melodyVol").value/100 * 0.8)
+};
+var pat = PATTERNS[state.pattern];
+var totalSteps = repeats * state.bars.length * 8;
+for(var step=0;step<totalSteps;step++){
+var s8 = step % 8;
+var t = step * stepDur() + (s8 % 2 === 1? stepDur() * pat.swing: 0);
+scheduleBackingStep(step, t, env);
+}
+var userBus = mkGain(1);
+state.tracks.forEach(function(track){
+if(track.muted) return;
+var plan = trackPlan(track, total);
+var g = ctx.createGain();
+g.gain.value = track.vol / 100;
+g.connect(userBus);
+var src = ctx.createBufferSource();
+src.buffer = track.buffer;
+src.loop = plan.loop;
+src.loopStart = plan.skip;
+src.loopEnd = plan.skip + plan.segment;
+src.playbackRate.value = plan.rate;
+src.connect(g);
+src.start(plan.delay, plan.skip);
+});
+ctx.startRendering().then(function(rendered){
+downloadBufferWav(rendered,
+safeFileName(state.songTitle) + "-むぎトリオ合奏.wav");
+btn.disabled = false;
+btn.textContent = "合奏をWAVで書き出す（最大5分）";
+setPartStatus("書き出しました。「" + state.songTitle + "」" + fmtTime(total) +
+"の合奏WAVです。動画の音声やLINE共有に使ってください。");
+}).catch(function(){
+btn.disabled = false;
+btn.textContent = "合奏をWAVで書き出す（最大5分）";
+setPartStatus("書き出しに失敗しました。曲の長さを短くして試してください。");
+});
+}
+
+/* ================= lyrics ================= */
+function lyricLines(){
+var raw = el("lyricsInput").value;
+if(!raw.trim()) return [];
+var lines = raw.split(/\r?\n/);
+while(lines.length && !lines[lines.length-1].trim()) lines.pop();
+return lines;
+}
+function updateLyricDisplay(barIdx, loop){
+var lines = lyricLines();
+var stage = el("lyricStage");
+if(!lines.length || !state.bars.length){
+stage.className = "lyric-stage";
+return;
+}
+stage.className = "lyric-stage show";
+var idx = ((loop * state.bars.length + barIdx) % lines.length + lines.length) % lines.length;
+var now = lines[idx].trim();
+var next = lines[(idx + 1) % lines.length].trim();
+el("lyricBar").textContent = (barIdx + 1) + "小節目" + (loop > 0? "・" + (loop + 1) + "周目": "");
+el("lyricNow").textContent = now || "♪ 間奏 ♪";
+el("lyricNext").textContent = next? "つぎ： " + next: "";
+}
+function refreshBarLyrics(){
+var lines = lyricLines();
+var cards = el("bars").children;
+for(var i=0;i<cards.length;i++){
+var div = cards[i].querySelector(".bar-lyric");
+if(div) div.textContent = lines[i]? lines[i].trim(): "";
+}
+updateLyricDisplay(state.playing? Math.max(0, sched.lastBar): 0,
+state.playing? sched.loop: 0);
+}
+
+/* ================= TAB text export ================= */
+function tabText(){
+var pat = PATTERNS[state.pattern];
+var lines = [];
+lines.push("むぎトリオ・ぼっちプレイヤー TAB譜");
+lines.push(state.songTitle + " / " + pat.label + " / テンポ " + state.tempo);
+lines.push("コード進行: " + state.baseProg);
+lines.push("曲の長さ: " + (state.songRepeats > 0
+? state.songRepeats + "周（約" + fmtTime(state.songRepeats * loopDurNow()) + "）"
+: "ループ再生"));
+if(state.tracks.length){
+lines.push("重ねたトラック: " + state.tracks.map(function(t, i){
+return (i+1) + "." + t.name + "（" + fmtTime(t.buffer.duration) + "）";
+}).join(" / "));
+}
+lines.push("");
+state.bars.forEach(function(bar, bi){
+lines.push(" " + barLabel(bar) +
+" (" + bar.chords.map(function(c){ return c.name + " " + fingeringText(c);}).join(", ") + ")");
+var lyricLine = lyricLines()[bi];
+if(lyricLine && lyricLine.trim()) lines.push("歌詞: " + lyricLine.trim());
+if(state.melody.length){
+var melParts = [];
+for(var mb=0;mb<4;mb++){
+var mNote = state.melody[bi*8 + mb*2] || state.melody[bi*8 + mb*2 + 1];
+melParts.push(mNote? noteName(mNote): "―");
+}
+lines.push("鼻歌メロディー: " + melParts.join(" "));
+}
+lines.push("ギター:");
+for(var r=0;r<6;r++){
+var cells = [];
+for(var step=0;step<8;step++){
+if(pat.strum[step]){
+var f = fingering(chordAt(bi, step))[5-r];
+cells.push(f < 0? " x": (f < 10? " " + f: String(f)));
+} else cells.push("--");
+}
+lines.push(GUITAR_STRINGS[r] + "|" + cells.join("-") + "|");
+}
+lines.push(" ストローク: " + pat.strum.map(function(x){ return x || "・";}).join(" "));
+lines.push("ベース（むぎ）:");
+var notes = bassNotesForBar(bar);
+for(var br=0;br<4;br++){
+var bcells = [];
+for(var beat=0;beat<4;beat++){
+var note = notes[beat];
+bcells.push(note && note.string === 3-br? (note.fret < 10? " " + note.fret: String(note.fret)): "--");
+}
+lines.push(BASS_STRINGS[br] + "|" + bcells.join("---") + "|");
+}
+lines.push("ドラム（むぎ2号）: " + DRUM_ROWS.map(function(dr){
+return dr.label + " " + [0,1,2,3,4,5,6,7].map(function(s){
+return pat[dr.k].indexOf(s) >= 0? "●": "・";
+}).join("");
+}).join(" / "));
+lines.push("");
+});
+return lines.join("\n");
+}
+
+/* ================= title / song length ================= */
+function setSongTitle(title, updateInput){
+state.songTitle = (title || "").trim() || "自分の曲";
+el("songInfo").textContent = state.songTitle;
+var stage = el("stageSongTitle");
+if(stage) stage.textContent = "「" + state.songTitle + "」・ひとりでも、トリオで弾き語り。";
+document.title = state.songTitle + " | むぎトリオ・ぼっちプレイヤー";
+if(updateInput) el("songTitleInput").value = state.songTitle;
+}
+function updateSongLengthInfo(){
+var loop = loopDurNow();
+var out = el("songLengthOut");
+if(!out) return;
+if(state.songRepeats > 0){
+var total = state.songRepeats * loop;
+out.textContent = fmtTime(total);
+el("timelineInfo").textContent = state.playing? el("timelineInfo").textContent:
+"曲の長さ 約" + fmtTime(total) + "（1周 " + fmtTime(loop) + "）" +
+(total > MAX_SEC? "・書き出しは5分まで": "");
+} else {
+out.textContent = "1周 " + fmtTime(loop);
+if(!state.playing) el("timelineInfo").textContent =
+"ループ再生（1周 " + fmtTime(loop) + "）・書き出しは最大5分";
+}
+}
+
+/* ================= wiring ================= */
+function loadProgression(progText, title, presetId){
+var bars = parseProgression(progText);
+if(!bars) return false;
+if(state.playing) stopPlayback();
+var hadTracks = state.tracks.length > 0;
+var barsChanged = state.bars.length && state.bars.length !== bars.length;
+state.baseProg = progText;
+state.bars = bars;
+setSongTitle(title, true);
+state.presetId = presetId || null;
+if(hadTracks && barsChanged){
+setTimeout(function(){
+updatePartUI("コード進行の小節数が変わりました。録音トラックはそのまま残しています。ずれるようなら各トラックのタイミング調整で合わせるか、録り直してください。");
+}, 0);
+}
+document.querySelectorAll(".preset").forEach(function(b){
+b.setAttribute("aria-pressed", b.dataset.id === state.presetId? "true": "false");
+});
+renderScore();
+updateSongLengthInfo();
+return true;
+}
+function buildPresets(){
+var host = el("presets");
+PRESETS.forEach(function(p){
+var b = document.createElement("button");
+b.type = "button"; b.className = "preset"; b.dataset.id = p.id;
+b.setAttribute("aria-pressed", p.id === state.presetId? "true": "false");
+b.innerHTML = "<b></b><span></span>";
+b.querySelector("b").textContent = p.title;
+b.querySelector("span").textContent = p.desc;
+b.addEventListener("click", function(){
+state.pattern = p.pattern;
+el("patternSel").value = p.pattern;
+setTempo(p.tempo);
+el("customInput").value = p.prog;
+el("customError").textContent = "";
+loadProgression(p.prog, p.title, p.id);
+});
+host.appendChild(b);
+});
+}
+function setTempo(v){
+state.tempo = v;
+el("tempo").value = v;
+el("tempoOut").textContent = v;
+document.documentElement.style.setProperty("--beat", (60/v) + "s");
+if(state.bars.length) updateSongLengthInfo();
+}
+function init(){
+buildPresets();
+loadProgression(state.baseProg, state.songTitle, state.presetId);
+
+el("playBtn").addEventListener("click", function(){
+if(state.recordingPart){
+cancelPartRecording(false);
+stopPlayback();
+return;
+}
+if(state.playing){
+if(recorder && recorder.state === "recording") toggleRecord();
+else stopPlayback();
+} else startPlayback();
+});
+el("customBtn").addEventListener("click", function(){
+var text = el("customInput").value;
+var title = el("songTitleInput").value.trim() || "自分の曲";
+if(loadProgression(text, title, null)){
+el("customError").textContent = "";
+} else {
+el("customError").textContent = "コードを読み取れませんでした。例：C G Am F のように書いてください（最大32小節）。";
+}
+});
+el("customInput").addEventListener("keydown", function(e){
+if(e.key === "Enter") el("customBtn").click();
+});
+el("songTitleInput").addEventListener("input", function(){
+setSongTitle(this.value, false);
+});
+el("songRepeats").addEventListener("change", function(){
+state.songRepeats = Number(this.value) || 0;
+updateSongLengthInfo();
+});
+el("clickToggle").addEventListener("click", function(){
+state.clickOn = !state.clickOn;
+this.setAttribute("aria-pressed", state.clickOn? "true": "false");
+this.textContent = "拍クリック音：" + (state.clickOn? "あり": "なし");
+});
+el("exportMixBtn").addEventListener("click", exportMix);
+el("patternSel").addEventListener("change", function(){
+state.pattern = this.value;
+renderScore();
+});
+function transpose(delta){
+var before = state.transpose;
+state.transpose = Math.max(-6, Math.min(6, state.transpose + delta));
+var applied = state.transpose - before;
+if(applied && state.melody.length){
+state.melody = state.melody.map(function(n){ return n? n + applied: n;});
+renderMelodyStrip();
+}
+el("transposeOut").textContent = state.transpose === 0? "原キー":
+(state.transpose > 0? "+" + state.transpose: String(state.transpose)) + " 半音";
+loadProgression(state.baseProg, state.songTitle, state.presetId);
+}
+el("transposeUp").addEventListener("click", function(){ transpose(1);});
+el("transposeDown").addEventListener("click", function(){ transpose(-1);});
+
+el("tempo").addEventListener("input", function(){ setTempo(Number(this.value));});
+["bassVol","drumVol","guideVol","partVol","melodyVol"].forEach(function(id){
+el(id).addEventListener("input", function(){
+el(id + "Out").textContent = this.value;
+applyVolumes();
+if(id === "partVol" && state.tracks.length){
+state.tracks[0].vol = Number(this.value);
+if(state.tracks[0].gainNode && !state.tracks[0].muted){
+state.tracks[0].gainNode.gain.value = state.tracks[0].vol / 100;
+}
+}
+});
+});
+el("countToggle").addEventListener("click", function(){
+state.countIn =!state.countIn;
+this.setAttribute("aria-pressed", state.countIn? "true": "false");
+this.textContent = "カウントイン：" + (state.countIn? "あり": "なし");
+});
+el("followToggle").addEventListener("click", function(){
+state.follow =!state.follow;
+this.setAttribute("aria-pressed", state.follow? "true": "false");
+this.textContent = "TAB自動スクロール：" + (state.follow? "あり": "なし");
+});
+el("videoBtn").addEventListener("click", function(){
+var on = document.body.classList.toggle("video");
+this.setAttribute("aria-pressed", on? "true": "false");
+this.textContent = on? "通常モードに戻る": "動画用モード";
+window.scrollTo({ top:0, behavior:"smooth"});
+});
+el("recBtn").addEventListener("click", function(){
+if(state.recordingPart){
+setPartStatus("パート録音中です。終わってから合奏を録音してください。");
+return;
+}
+toggleRecord();
+});
+
+/* your part */
+function setPartMode(mode){
+state.partMode = mode;
+el("modeVoice").setAttribute("aria-pressed", mode === "voice"? "true": "false");
+el("modeHum").setAttribute("aria-pressed", mode === "hum"? "true": "false");
+if(!state.userPart && !state.recordingPart){
+setPartStatus(mode === "hum"
+? "鼻歌モードです。録音するか鼻歌の音声ファイルを取り込むと、メロディーを読み取って楽器の音で合奏します。"
+: "ギター・歌モードです。録音するか音声ファイルを取り込むと、その音のまま合奏します。");
+}
+}
+el("modeVoice").addEventListener("click", function(){ setPartMode("voice");});
+el("modeHum").addEventListener("click", function(){ setPartMode("hum");});
+el("recPartBtn").addEventListener("click", startPartRecording);
+el("partFile").addEventListener("change", function(){
+var file = this.files && this.files[0];
+this.value = "";
+importPartFile(file);
+});
+el("partOffset").addEventListener("input", function(){
+state.partOffset = Number(this.value);
+el("partOffsetOut").textContent =
+(state.partOffset > 0? "+": "") + state.partOffset.toFixed(2) + "秒";
+if(state.tracks.length) state.tracks[0].offset = state.partOffset;
+});
+el("partOffset").addEventListener("change", function(){
+renderTrackList();
+restartTracksIfPlaying();
+});
+el("melodyToggle").addEventListener("click", function(){
+if(!state.melody.length) return;
+state.melodyOn = !state.melodyOn;
+updatePartUI(state.melodyOn
+? "鼻歌メロディー音を鳴らします。"
+: "鼻歌メロディー音を止めました。録音の声だけが鳴ります。");
+});
+el("fitToggle").addEventListener("click", function(){
+state.fitLoop = !state.fitLoop;
+this.setAttribute("aria-pressed", state.fitLoop? "true": "false");
+this.textContent = "短いトラックをループ：" + (state.fitLoop? "あり": "なし");
+restartTracksIfPlaying();
+});
+el("downloadPartBtn").addEventListener("click", downloadUserPart);
+el("deletePartBtn").addEventListener("click", function(){ clearUserPart();});
+
+/* lyrics */
+el("lyricsInput").addEventListener("input", refreshBarLyrics);
+el("clearLyricsBtn").addEventListener("click", function(){
+el("lyricsInput").value = "";
+refreshBarLyrics();
+});
+updatePartUI();
+setSongTitle(state.songTitle, true);
+updateSongLengthInfo();
+el("copyBtn").addEventListener("click", function(){
+var btn = this, text = tabText();
+function done(){ btn.textContent = "コピーしました"; setTimeout(function(){ btn.textContent = "TAB譜をコピー";}, 1800);}
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, function(){ fallback();});
+} else fallback();
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = text; document.body.appendChild(ta);
+ta.select();
+try { document.execCommand("copy"); done();} catch(e) { btn.textContent = "コピーできませんでした";}
+ta.remove();
+}
+});
+}
+init();
+</script>
+</body>
+</html>
